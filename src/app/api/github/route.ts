@@ -43,19 +43,15 @@ function parseGitHubCalendar(html: string): {
 
   const heading = html.match(/<h2\b[^>]*\bid="js-contribution-activity-description"[^>]*>([\s\S]*?)<\/h2>/);
   const headingText = heading?.[1].replace(/<[^>]+>/g, "").trim();
-  const headingCount = headingText?.match(/^([\d,]+)\s+contributions?\b/);
-  const totalContributions = contributions.reduce((sum, day) => sum + day.count, 0);
+  const headingCount = headingText?.match(/^(\d[\d,]*)\s+contributions?\b/);
 
-  if (
-    contributions.length < 365 ||
-    contributions.length > 371 ||
-    !headingCount ||
-    totalContributions !== Number(headingCount[1].replaceAll(",", ""))
-  ) {
+  if (contributions.length < 365 || contributions.length > 371 || !headingCount) {
     throw new Error("GitHub contribution calendar is incomplete");
   }
 
   contributions.sort((a, b) => a.date.localeCompare(b.date));
+  // GitHub's headline can include contributions outside the visible squares.
+  const totalContributions = Number(headingCount[1].replaceAll(",", ""));
   return { contributions, totalContributions };
 }
 
