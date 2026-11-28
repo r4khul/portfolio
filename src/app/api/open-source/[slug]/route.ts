@@ -36,7 +36,7 @@ type GitHubSearchResponse = {
 };
 
 function isWatchedSlug(slug: string): slug is WatchedSlug {
-  return slug in WATCHED_REPOSITORIES;
+  return Object.hasOwn(WATCHED_REPOSITORIES, slug);
 }
 
 const MAX_DESCRIPTION_LENGTH = 1_600;
@@ -66,7 +66,8 @@ export async function GET(
 
   const watched = WATCHED_REPOSITORIES[slug];
   const endpoint = new URL("https://api.github.com/search/issues");
-  endpoint.searchParams.set("q", `repo:${watched.repository} author:${watched.author} is:pr`);
+  // This response is public even when GitHub authenticates the search.
+  endpoint.searchParams.set("q", `repo:${watched.repository} author:${watched.author} is:pr is:public`);
   endpoint.searchParams.set("sort", "updated");
   endpoint.searchParams.set("order", "desc");
   endpoint.searchParams.set("per_page", "100");
