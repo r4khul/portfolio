@@ -6,7 +6,7 @@ import { FaGithub } from "react-icons/fa";
 import { getOssContribution, getOssContributions, profile } from "@/data/profile";
 import { BackButton } from "@/components/project/back-button";
 import { OpenSourceList } from "@/components/open-source/open-source-list";
-import { LiveWorkRecord } from "@/components/open-source/live-work-record";
+import { EntePullRequests } from "@/components/open-source/ente-pull-requests";
 import { Reveal } from "@/components/ui/reveal";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -184,7 +184,7 @@ export default async function OpenSourceOrgPage({ params }: Props) {
 
       <div className="bleed-line px-4 pt-6 pb-14 sm:px-8 sm:pt-8">
         {isEnteWorkRecord ? (
-          <LiveWorkRecord contribution={contribution} />
+          <EntePullRequests contribution={contribution} />
         ) : (
           <>
             <div className="mb-4 font-mono text-[12px] uppercase tracking-wider text-faint font-semibold">

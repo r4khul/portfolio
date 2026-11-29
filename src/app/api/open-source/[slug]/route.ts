@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-const WATCHED_REPOSITORIES = {
+const REPOSITORIES = {
   ente: {
     repository: "ente/ente",
     author: "r4khul",
@@ -15,7 +15,7 @@ const WATCHED_REPOSITORIES = {
   },
 } as const;
 
-type WatchedSlug = keyof typeof WATCHED_REPOSITORIES;
+type RepositorySlug = keyof typeof REPOSITORIES;
 
 type GitHubSearchItem = {
   number: number;
@@ -35,11 +35,13 @@ type GitHubSearchResponse = {
   items: GitHubSearchItem[];
 };
 
-function isWatchedSlug(slug: string): slug is WatchedSlug {
-  return Object.hasOwn(WATCHED_REPOSITORIES, slug);
+function isRepositorySlug(slug: string): slug is RepositorySlug {
+  return Object.hasOwn(REPOSITORIES, slug);
 }
 
 const MAX_DESCRIPTION_LENGTH = 1_600;
+const PAGE_SIZE = 100;
+const MAX_RESULTS = 1_000;
 
 function preview(body: string | null, status: "merged" | "review") {
   const markdown = body?.trim();
@@ -60,55 +62,62 @@ export async function GET(
   context: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await context.params;
-  if (!isWatchedSlug(slug)) {
-    return NextResponse.json({ error: "No watcher is configured for this project." }, { status: 404 });
+  if (!isRepositorySlug(slug)) {
+    return NextResponse.json({ error: "No pull requests are available for this project." }, { status: 404 });
   }
 
-  const watched = WATCHED_REPOSITORIES[slug];
+  const project = REPOSITORIES[slug];
   const endpoint = new URL("https://api.github.com/search/issues");
   // This response is public even when GitHub authenticates the search.
-  endpoint.searchParams.set("q", `repo:${watched.repository} author:${watched.author} is:pr is:public`);
+  endpoint.searchParams.set("q", `repo:${project.repository} author:${project.author} is:pr is:public AND (is:open OR is:merged)`);
+  endpoint.searchParams.set("advanced_search", "true");
   endpoint.searchParams.set("sort", "updated");
   endpoint.searchParams.set("order", "desc");
-  endpoint.searchParams.set("per_page", "100");
+  endpoint.searchParams.set("per_page", String(PAGE_SIZE));
 
-  const headers: Record<string, string> = {
+  const publicHeaders = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "Portfolio-App",
   };
-
   const token = process.env.GITHUB_PAT;
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  const headers = token ? { ...publicHeaders, Authorization: `Bearer ${token}` } : publicHeaders;
+  const signal = AbortSignal.timeout(7_000);
+
+  async function fetchPage(page: number) {
+    const url = new URL(endpoint);
+    url.searchParams.set("page", String(page));
+    const options = { headers, signal, next: { revalidate: 900 } };
+    let response = await fetch(url, options);
+    if (token && response.status === 401) {
+      response = await fetch(url, { ...options, headers: publicHeaders });
+    }
+    if (!response.ok) throw new Error(`GitHub search failed: ${response.status}`);
+
+    const result = (await response.json()) as GitHubSearchResponse;
+    if (
+      result.incomplete_results ||
+      !Number.isInteger(result.total_count) ||
+      result.total_count < 0 ||
+      result.total_count > MAX_RESULTS ||
+      !Array.isArray(result.items)
+    ) {
+      throw new Error("GitHub search did not return a complete result set");
+    }
+    return result;
   }
 
   try {
-    const items: GitHubSearchItem[] = [];
-    let totalCount: number;
-    let page = 1;
-    do {
-      endpoint.searchParams.set("page", String(page));
-      const response = await fetch(endpoint.toString(), {
-        headers,
-        next: { revalidate: 900 },
-      });
+    const first = await fetchPage(1);
+    const remainingPages = Math.max(0, Math.ceil(first.total_count / PAGE_SIZE) - 1);
+    const rest = await Promise.all(Array.from({ length: remainingPages }, (_, index) => fetchPage(index + 2)));
+    const items = [first, ...rest].flatMap((page) => page.items);
+    const uniqueItems = new Map(items.map((item) => [item.number, item]));
+    if (uniqueItems.size < first.total_count) {
+      throw new Error("GitHub search ended before all results were returned");
+    }
 
-      if (!response.ok) throw new Error(`GitHub search failed: ${response.status}`);
-
-      const result = (await response.json()) as GitHubSearchResponse;
-      if (result.incomplete_results || result.total_count > 1_000) {
-        throw new Error("GitHub search did not return a complete result set");
-      }
-      totalCount = result.total_count;
-      items.push(...result.items);
-      if (result.items.length === 0 && items.length < totalCount) {
-        throw new Error("GitHub search ended before all results were returned");
-      }
-      page++;
-    } while (items.length < totalCount);
-
-    const pullRequests = items
+    const pullRequests = [...uniqueItems.values()]
       // Closed PRs are deliberately excluded unless GitHub marks them as merged.
       .filter((item) => item.state === "open" || Boolean(item.pull_request?.merged_at))
       .map((item) => {
@@ -130,12 +139,12 @@ export async function GET(
       },
       {
         headers: {
-          "Cache-Control": "no-store",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60",
         },
       },
     );
   } catch (error) {
-    console.error("GitHub contribution watcher failed:", error);
-    return NextResponse.json({ error: "GitHub watcher could not load contributions." }, { status: 502 });
+    console.error("Could not load GitHub pull requests:", error);
+    return NextResponse.json({ error: "GitHub pull requests are temporarily unavailable." }, { status: 502 });
   }
 }
