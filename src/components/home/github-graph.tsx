@@ -5,6 +5,22 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, Calendar } from 'lucide-react';
 import { profile } from '@/data/profile';
+import { isGitHubCalendar, type GitHubCalendarResponse } from '@/lib/github-calendar';
+import bundledCalendar from '@/lib/github-calendar-snapshot.json';
+
+const snapshotKey = `github-calendar:${profile.handle}:v1`;
+const snapshotDateFormat = new Intl.DateTimeFormat('en', {
+  month: 'short', day: 'numeric', year: 'numeric',
+});
+
+function readSavedCalendar() {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(snapshotKey) ?? 'null');
+    if (isGitHubCalendar(saved)) return saved;
+  } catch {
+    // Browser storage may be blocked or contain an invalid snapshot.
+  }
+}
 
 function getContributionLevel(count: number) {
   if (count === 0) return 0;
@@ -15,10 +31,7 @@ function getContributionLevel(count: number) {
 }
 
 export function GitHubContributionGraph() {
-  const [githubData, setGithubData] = useState<{
-    contributions: Array<{ date: string; count: number }>;
-    totalContributions: number;
-  } | null>(null);
+  const [githubData, setGithubData] = useState<GitHubCalendarResponse>();
   const [hoveredDay, setHoveredDay] = useState<{
     date: Date;
     count: number;
@@ -28,31 +41,51 @@ export function GitHubContributionGraph() {
   const graphRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
-  const [hasError, setHasError] = useState(false);
-
   useEffect(() => {
-    fetch('/api/github')
-      .then(res => {
-        if (!res.ok) {
-          throw new Error(`GitHub API error: ${res.status}`);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    let active = true;
+
+    async function loadCalendar() {
+      let calendar: GitHubCalendarResponse | null = null;
+      try {
+        const response = await fetch('/api/github', { signal: controller.signal });
+        if (!response.ok) throw new Error(`GitHub API error: ${response.status}`);
+        const data: unknown = await response.json();
+        if (!isGitHubCalendar(data) || !('stale' in data) || typeof data.stale !== 'boolean') {
+          throw new Error('GitHub API returned an invalid calendar');
         }
-        return res.json();
-      })
-      .then(data => {
-        if (data && Array.isArray(data.contributions)) {
-          setGithubData(data);
-        } else {
-          setHasError(true);
+        calendar = { ...data, stale: data.stale };
+      } catch (error) {
+        if (active) console.error('Failed to fetch GitHub data:', error);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+
+      if (!active) return;
+      const saved = readSavedCalendar();
+      if (saved && (!calendar || saved.updatedAt > calendar.updatedAt)) {
+        calendar = { ...saved, stale: calendar?.stale ?? true };
+      } else if (calendar) {
+        try {
+          localStorage.setItem(snapshotKey, JSON.stringify(calendar));
+        } catch {
+          // The graph can still use the server response when browser storage is unavailable.
         }
-      })
-      .catch(err => {
-        console.error('Failed to fetch GitHub data:', err);
-        setHasError(true);
-      });
+      }
+      setGithubData(calendar ?? { ...bundledCalendar, stale: true });
+    }
+
+    void loadCalendar();
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
   }, []);
 
   const data = useMemo(() => {
-    if (!githubData?.contributions || !Array.isArray(githubData.contributions)) return [];
+    if (!githubData) return [];
     return githubData.contributions.map(c => ({
       // GitHub sends calendar dates without a timezone. Keep each day local so
       // visitors west of UTC do not see it shifted into the previous square.
@@ -127,8 +160,6 @@ export function GitHubContributionGraph() {
     });
   }, []);
 
-  if (hasError) return null;
-
   if (!githubData) {
     return (
       <div className="mt-8 relative animate-pulse">
@@ -186,7 +217,11 @@ export function GitHubContributionGraph() {
           </div>
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-mono text-muted uppercase tracking-wider">
             <Calendar className="size-3.5 text-faint" />
-            <span>Last Year</span>
+            {githubData.stale ? (
+              <span className="text-right" role="status">
+                Last updated <time dateTime={githubData.updatedAt}>{snapshotDateFormat.format(new Date(githubData.updatedAt))}</time>
+              </span>
+            ) : <span>Last Year</span>}
           </div>
         </div>
 
