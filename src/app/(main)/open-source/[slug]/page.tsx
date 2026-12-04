@@ -118,7 +118,7 @@ export default async function OpenSourceOrgPage({ params }: Props) {
             {contribution.stats?.users && (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-background px-3 py-1.5 font-mono text-[12px] text-accent">
                 <Users className="size-3.5" />
-                {contribution.stats.users} active users
+                {contribution.stats.users} {isEnteWorkRecord ? "users" : "active users"}
               </span>
             )}
 
