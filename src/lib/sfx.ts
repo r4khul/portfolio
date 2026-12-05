@@ -12,9 +12,17 @@
  * AudioContext: polyphonic, sample-accurate, a few ms from call to speaker.
  */
 
-export type SfxName = "click" | "switch" | "flutter";
+export type SfxName =
+  | "click"
+  | "switch"
+  | "flutter"
+  | "chime"
+  | "twist"
+  | "snap"
+  | "beep"
+  | "thud";
 
-/** sounds shipped as files; "flutter" is synthesised below */
+/** sounds shipped as files; the rest are synthesised below */
 const SOURCES: Partial<Record<SfxName, string>> = {
   click: "/sfx/click.mp3",
   switch: "/sfx/switch.mp3",
@@ -92,6 +100,114 @@ function makeFlutter(): AudioBuffer | null {
   return buffer;
 }
 
+/**
+ * A small bell arpeggio for something finished: four rising notes, each a
+ * sine with a quieter octave above it, struck 70 ms apart and left to ring.
+ */
+function makeChime(): AudioBuffer | null {
+  if (typeof AudioBuffer === "undefined") return null;
+  const sr = 44100;
+  const len = Math.round(sr * 1.4);
+  let buffer: AudioBuffer;
+  try {
+    buffer = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 1 });
+  } catch {
+    return null;
+  }
+  const d = buffer.getChannelData(0);
+  const notes = [1046.5, 1318.5, 1568, 2093]; // C6 E6 G6 C7
+  let peak = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    let v = 0;
+    notes.forEach((f, n) => {
+      const at = t - n * 0.07;
+      if (at < 0) return;
+      const env = (1 - Math.exp(-at * 400)) * Math.exp(-at * (3.2 + n * 0.4));
+      v += (Math.sin(2 * Math.PI * f * at) + 0.28 * Math.sin(2 * Math.PI * f * 2.01 * at)) * env;
+    });
+    d[i] = v;
+    if (Math.abs(v) > peak) peak = Math.abs(v);
+  }
+  const gain = peak > 0 ? 0.3 / peak : 1;
+  const fade = Math.round(sr * 0.05);
+  for (let i = 0; i < len; i++) d[i] *= gain * (i > len - fade ? (len - i) / fade : 1);
+  return buffer;
+}
+
+/** Renders `seconds` of sound from a sample function, normalised to `peakTo` with a 10 ms fade out. */
+function synth(seconds: number, sample: (t: number, noise: () => number) => number, peakTo = 0.32): AudioBuffer | null {
+  if (typeof AudioBuffer === "undefined") return null;
+  const sr = 44100;
+  const len = Math.round(sr * seconds);
+  let buffer: AudioBuffer;
+  try {
+    buffer = new AudioBuffer({ length: len, sampleRate: sr, numberOfChannels: 1 });
+  } catch {
+    return null;
+  }
+  const d = buffer.getChannelData(0);
+  let seed = 98765;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  let peak = 0;
+  for (let i = 0; i < len; i++) {
+    const v = sample(i / sr, noise);
+    d[i] = v;
+    if (Math.abs(v) > peak) peak = Math.abs(v);
+  }
+  const gain = peak > 0 ? peakTo / peak : 1;
+  const fade = Math.round(sr * 0.01);
+  for (let i = 0; i < len; i++) d[i] *= gain * (i > len - fade ? (len - i) / fade : 1);
+  return buffer;
+}
+
+/** a one-pole filter pair, for shaping noise into a band */
+function band(lowHz: number, highHz: number) {
+  const aHi = 1 - Math.exp((-2 * Math.PI * highHz) / 44100);
+  const aLo = 1 - Math.exp((-2 * Math.PI * lowHz) / 44100);
+  let hi = 0;
+  let lo = 0;
+  return (x: number) => {
+    hi += aHi * (x - hi);
+    lo += aLo * (x - lo);
+    return hi - lo;
+  };
+}
+
+const TAU = 2 * Math.PI;
+
+/** the carry desk's sounds, all made here rather than downloaded */
+function makeCarry(): Partial<Record<SfxName, AudioBuffer | null>> {
+  // a cube layer turning, as a speedcube does: one soft, quick, dry tick
+  const twistBand = band(1800, 5200);
+  const twist = synth(0.045, (t, n) => twistBand(n()) * Math.min(1, t * 2500) * Math.exp(-t * 150), 0.16);
+
+  // a magnetic lid: a sharp tick and a short, low thunk
+  const snapBand = band(2500, 9000);
+  const snap = synth(0.16, (t, n) => {
+    const tick = snapBand(n()) * Math.exp(-t * 420);
+    const thunk = Math.sin(TAU * (150 - t * 260) * t) * Math.exp(-t * 34) * 0.9;
+    return tick + thunk;
+  });
+
+  // a Casio's two short beeps: a softened square wave around 4 kHz
+  const beep = synth(0.26, (t) => {
+    const on = (t < 0.07 || (t > 0.13 && t < 0.2)) ? 1 : 0;
+    const local = t < 0.1 ? t : t - 0.13;
+    const env = on * Math.min(1, local * 600) * Math.min(1, (0.07 - local) * 600);
+    const f = 4096;
+    return (Math.sin(TAU * f * t) + Math.sin(TAU * 3 * f * t) / 3) * env * 0.6;
+  }, 0.12);
+
+  // something set down on the desk
+  const thudBand = band(60, 700);
+  const thud = synth(0.18, (t, n) => {
+    return (Math.sin(TAU * 95 * t) * 0.8 + thudBand(n()) * 0.6) * Math.exp(-t * 28) * Math.min(1, t * 900);
+  }, 0.22);
+
+  return { twist, snap, beep, thud };
+}
+
 /** Fetch + decode every sound once. Safe to call repeatedly. */
 export function warmSfx() {
   if (warming || typeof window === "undefined") return warming;
@@ -100,6 +216,11 @@ export function warmSfx() {
   const decoder = new Offline(1, 1, 44100);
   const flutter = makeFlutter();
   if (flutter) buffers.set("flutter", { buffer: flutter, offset: 0 });
+  const chime = makeChime();
+  if (chime) buffers.set("chime", { buffer: chime, offset: 0 });
+  for (const [name, buffer] of Object.entries(makeCarry())) {
+    if (buffer) buffers.set(name as SfxName, { buffer, offset: 0 });
+  }
   warming = Promise.all(
     (Object.keys(SOURCES) as SfxName[]).map(async (name) => {
       const res = await fetch(SOURCES[name]!);
@@ -149,8 +270,8 @@ if (typeof window !== "undefined") {
   else setTimeout(() => warmSfx(), 1200);
 }
 
-/** Play a UI sound right now. No-ops until audio is unlocked and decoded. */
-export function playSfx(name: SfxName, volume = 1) {
+/** Play a UI sound right now, optionally faster or slower. No-ops until audio is unlocked and decoded. */
+export function playSfx(name: SfxName, volume = 1, rate = 1) {
   const c = context();
   if (!c || !master) return;
   if (c.state !== "running") c.resume().catch(() => {});
@@ -161,6 +282,7 @@ export function playSfx(name: SfxName, volume = 1) {
   }
   const src = c.createBufferSource();
   src.buffer = loaded.buffer;
+  if (rate !== 1) src.playbackRate.value = rate;
   if (volume === 1) {
     src.connect(master);
   } else {
