@@ -1,0 +1,166 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   CARRY - a desk seen from above, at /carry
+   ───────────────────────────────────────────────────────────────────────────── */
+
+.desk {
+  --desk: #e9e7e2;
+  --desk-light: rgba(255, 255, 255, 0.7);
+  --desk-shade: rgba(60, 52, 40, 0.1);
+  --shadow: rgba(40, 32, 20, 0.42);
+  background:
+    radial-gradient(120% 90% at 28% 12%, var(--desk-light), transparent 60%),
+    radial-gradient(140% 120% at 80% 110%, var(--desk-shade), transparent 60%),
+    var(--desk);
+}
+.dark .desk {
+  --desk: #111113;
+  --desk-light: rgba(255, 255, 255, 0.055);
+  --desk-shade: rgba(0, 0, 0, 0.5);
+  --shadow: rgba(0, 0, 0, 0.85);
+}
+
+/* a matte surface: fine grain, no pattern to read */
+.desk-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.22;
+  mix-blend-mode: multiply;
+}
+.dark .desk-grain {
+  opacity: 0.5;
+  mix-blend-mode: overlay;
+}
+
+/* the shadow under each object; a soft copy takes over as it lifts */
+.desk-shadow {
+  background: var(--shadow);
+  filter: blur(var(--blur, 10px));
+  transition:
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 700ms ease;
+}
+
+/* something floating in the air: a slow bob, on the compositor only */
+.carry-float {
+  animation: carry-float 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes carry-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carry-float {
+    animation: none;
+  }
+}
+
+/* ── MacBook Air ─────────────────────────────────────────────────────────── */
+
+.mb-deck {
+  border-radius: 3.4% / 4.8%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent 30%),
+    linear-gradient(180deg, #3a404c, #2c313b 70%, #272b34);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.35);
+}
+.mb-lid {
+  border-radius: 3.4% / 4.8%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.mb-screen {
+  border-radius: 3.4% / 4.8%;
+  background: #050506;
+}
+.mb-edge {
+  border-radius: 0 0 40% 40% / 0 0 100% 100%;
+  background: linear-gradient(180deg, #4a515e, #262a31);
+}
+
+.mb-keywell {
+  position: absolute;
+  top: 6.5%;
+  left: 7.2%;
+  right: 7.2%;
+  height: 43%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6%;
+  padding: 0.9%;
+  border-radius: 0.9% / 1.4%;
+  background: #1a1d23;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.mb-keyrow {
+  display: flex;
+  gap: 0.75%;
+  min-height: 0;
+}
+.mb-key {
+  flex-basis: 0;
+  min-width: 0;
+  border-radius: 14% / 18%;
+  background: linear-gradient(180deg, #16181c, #0c0d10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 0.5px 0 rgba(0, 0, 0, 0.6);
+}
+.mb-key--touchid {
+  background: radial-gradient(circle, #202329 35%, #0c0d10 38%);
+}
+.mb-arrows {
+  flex-basis: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 1fr 1fr;
+  gap: 6% 3%;
+}
+.mb-key--half {
+  grid-row: 2;
+}
+.mb-key--up {
+  grid-row: 1;
+  grid-column: 2;
+}
+.mb-trackpad {
+  position: absolute;
+  top: 55%;
+  left: 29.5%;
+  width: 41%;
+  height: 37.5%;
+  border-radius: 2.6% / 3.6%;
+  background: linear-gradient(180deg, #343a45, #2e333c);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.mb-scoop {
+  position: absolute;
+  bottom: 0;
+  left: 43%;
+  width: 14%;
+  height: 1.4%;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* ── The watch's world time, beside it ───────────────────────────────────── */
+
+.carry-lcd {
+  background: #2b2e29;
+  color: #1c2019;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.35),
+    0 0 0 1px var(--edge-strong);
+}
+.carry-lcd > div {
+  background: linear-gradient(180deg, #b4baac, #a6ac9e);
+}
