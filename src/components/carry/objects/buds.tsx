@@ -1,229 +1,164 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
 import { motion } from "motion/react";
 
 /*
- * The Nord Buds 3 Pro case, built in 3D: a pebble made of stacked oval
- * sections behind OnePlus's own photo of its front, cut at the seam into a
- * body and a lid hinged along its back edge. The two buds sit inside it.
+ * The Nord Buds 3 Pro case, from OnePlus's own photos: shut, seen from the
+ * front, and open, seen from a little above, with the left bud lifted out.
  *
- * Lying on the desk it shows its front, as in the photo. Picked up, it tips
- * its top toward you, the lid swings open on its hinge, and the buds rise out
- * of their seats, one a little further than the other.
+ * Picked up, the lid lets go with a click and swings back on its hinge in 3D,
+ * showing its dark inside, while the case tips toward you into the open photo.
+ * The left bud, cut out of that photo, starts down in its seat behind the
+ * case's front wall and rises to where OnePlus photographed it.
+ *
+ * Both photos are the same case at the same width, anchored at the bottom, so
+ * the body stays put while everything above it changes. Coordinates of the
+ * open photo are its own pixels.
  */
 
 const CLOSED = 460 / 596;
-/** where the lid meets the body, from the top */
+const OPEN_W = 600;
+const OPEN_H = 718;
+/** where the lid meets the body in the closed photo, from the top */
 const SEAM = 0.35;
-const SECTIONS = 16;
+/** the left bud, cut out of the open photo */
+const BUD = { x: 97, y: 0, w: 206, h: 297 };
+/** how far down in its seat the bud starts */
+const SUNK = 196;
+/** the open case's front wall, which hides the bud's stem while it is down */
+const FRONT = "polygon(0 59%, 10% 57%, 33% 56%, 50% 55.6%, 75% 54.8%, 100% 53.4%, 100% 100%, 0 100%)";
 
-/** how wide the pebble is at a depth, as a share of its front: flat in front, rounding off behind */
-function profile(z: number, depth: number) {
-  if (z >= 0) return 1;
-  const u = Math.min(1, -z / (depth / 2));
-  return Math.max(0.3, (1 - u ** 2.4) ** (1 / 2.4));
-}
+/** the moment the lid lets go, after the case has come up to you */
+const AT = 0.55;
+const out = [0.22, 1, 0.36, 1] as const;
 
-const solid: CSSProperties = { transformStyle: "preserve-3d" };
+const solid = { transformStyle: "preserve-3d" } as const;
 
-/** one oval section of the shell, split at the seam: `part` keeps the lid's share or the body's */
-function Section({
-  z,
-  p,
-  w,
-  h,
-  seam,
-  part,
-  shade,
-}: {
-  z: number;
-  p: number;
-  w: number;
-  h: number;
-  seam: number;
-  part: "lid" | "body";
-  shade: number;
-}) {
-  const sw = w * p;
-  const sh = h * p;
-  const top = (h - sh) / 2;
-  const cut = seam - top;
-  if (part === "lid" && cut <= 0) return null;
-  if (part === "body" && cut >= sh) return null;
+function Photo({ src, alt }: { src: string; alt: string }) {
   return (
-    <div
-      className="absolute rounded-[50%]"
-      style={{
-        left: (w - sw) / 2,
-        top,
-        width: sw,
-        height: sh,
-        transform: `translateZ(${z}px)`,
-        clipPath: part === "lid" ? `inset(0 0 ${Math.max(0, sh - cut)}px 0)` : `inset(${Math.max(0, cut)}px 0 0 0)`,
-        background: `radial-gradient(120% 100% at 38% 28%, hsl(240 4% ${16 + shade * 12}%), hsl(240 4% ${7 + shade * 6}%) 72%)`,
-      }}
-      aria-hidden
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes="(min-width: 900px) 320px, 50vw"
+      loading="eager"
+      draggable={false}
+      className="object-contain object-bottom"
     />
   );
 }
 
-/** a flat oval lying in the seam's plane: the inside of the body, or the underside of the lid */
-function SeamFace({ w, d, seam, z, up, children }: { w: number; d: number; seam: number; z: number; up: boolean; children?: ReactNode }) {
-  return (
-    <div
-      className="absolute rounded-[50%]"
-      style={{
-        left: w * 0.06,
-        top: seam - (d * 0.82) / 2,
-        width: w * 0.88,
-        height: d * 0.82,
-        transform: `translateZ(${z}px) rotateX(${up ? 90 : -90}deg)`,
-        background: up
-          ? "radial-gradient(90% 90% at 50% 40%, #232327, #0c0c0e 75%)"
-          : "radial-gradient(90% 90% at 50% 50%, #26262a, #121214 80%)",
-        boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.05)",
-      }}
-      aria-hidden
-    >
-      {children}
-    </div>
-  );
-}
-
-/** one bud: a rounded head and its stem, each stacked from sections so they read as solid */
-function Bud({ r, stem, mirror }: { r: number; stem: number; mirror?: boolean }) {
-  const rs = r * 0.42;
-  return (
-    <div className="absolute" style={{ ...solid, transform: mirror ? "scaleX(-1)" : undefined }}>
-      {[-0.8, -0.45, 0, 0.45, 0.8].map((u, i) => {
-        const q = Math.sqrt(1 - u * u);
-        return (
-          <div
-            key={`s${i}`}
-            className="absolute rounded-full"
-            style={{
-              left: -rs * q + r * 0.35,
-              top: 0,
-              width: rs * 2 * q,
-              height: stem,
-              transform: `translateZ(${u * rs}px)`,
-              background: `linear-gradient(90deg, #121214, hsl(240 4% ${20 + (1 - Math.abs(u)) * 10}%) 45%, #101012)`,
-            }}
-          />
-        );
-      })}
-      {[-0.86, -0.6, -0.3, 0, 0.3, 0.6, 0.86].map((u, i) => {
-        const q = Math.sqrt(1 - u * u);
-        return (
-          <div
-            key={`h${i}`}
-            className="absolute rounded-full"
-            style={{
-              left: -r * q,
-              top: -r * q,
-              width: r * 2 * q,
-              height: r * 2 * q,
-              transform: `translateZ(${u * r}px)`,
-              background: `radial-gradient(circle at 36% 30%, hsl(240 4% ${24 + (1 - Math.abs(u)) * 14}%), #0e0e10 70%)`,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
-/** OnePlus's photo of the case's front, cut at the seam like the shell behind it */
-function FrontPhoto({ part, seam, h }: { part: "lid" | "body"; seam: number; h: number }) {
-  return (
-    <div
-      className="absolute inset-0"
-      style={{ clipPath: part === "lid" ? `inset(0 0 ${h - seam}px 0)` : `inset(${seam}px 0 0 0)`, backfaceVisibility: "hidden" }}
-    >
-      <Image
-        src="/images/carry/nord-buds-3-pro-closed.png"
-        alt={part === "body" ? "OnePlus Nord Buds 3 Pro case in Starry Black" : ""}
-        fill
-        sizes="(min-width: 900px) 320px, 50vw"
-        loading="eager"
-        draggable={false}
-        className="object-contain"
-      />
-    </div>
-  );
-}
-
-const BUDS = [
-  { x: 0.34, rise: 0.3, tilt: -9, mirror: false },
-  { x: 0.66, rise: 0.12, tilt: 7, mirror: true },
-];
-
 export function Buds({ width, open }: { width: number; open: boolean }) {
   const w = width;
   const h = w * CLOSED;
-  const d = w * 0.42;
   const seam = h * SEAM;
-  const front = d * 0.2;
-  const inside = -d * 0.14;
-  const r = w * 0.1;
-  const stem = h * 0.42;
-
-  const sections = Array.from({ length: SECTIONS }, (_, i) => {
-    const z = -d / 2 + ((front + d / 2) * (i + 0.5)) / SECTIONS;
-    return { z, p: profile(z, d), shade: i / (SECTIONS - 1) };
-  });
+  const depth = w * 0.4;
+  const k = w / OPEN_W;
+  const openH = OPEN_H * k;
+  const closed = "/images/carry/nord-buds-3-pro-closed.png";
 
   return (
     <motion.div
       className="relative"
-      style={{ width: w, height: h, ...solid }}
+      style={{ width: w, height: h, transformOrigin: "50% 100%", ...solid }}
       initial={false}
-      // its top tips toward you, so you can see in once it opens
-      animate={{ rotateX: open ? -46 : 0, y: open ? h * 0.12 : 0 }}
-      transition={{ type: "spring", stiffness: 70, damping: 15, delay: open ? 0.12 : 0.25 }}
+      // the click as the lid lets go
+      animate={open ? { scaleX: [1, 1.02, 0.996, 1], scaleY: [1, 0.972, 1.008, 1] } : { scaleX: 1, scaleY: 1 }}
+      transition={{ duration: 0.42, delay: open ? AT : 0, ease: "easeOut" }}
     >
-      {/* the body */}
-      {sections.map((s, i) => (
-        <Section key={i} {...s} w={w} h={h} seam={seam} part="body" />
-      ))}
-      <div className="absolute inset-0" style={{ transform: `translateZ(${front}px)`, ...solid }}>
-        <FrontPhoto part="body" seam={seam} h={h} />
-      </div>
-      <SeamFace w={w} d={d} seam={seam} z={inside} up />
+      {/* the open case, tipping toward you as it takes over from the shut one */}
+      <motion.div
+        className="absolute inset-x-0 bottom-0"
+        style={{ height: openH, transformOrigin: "50% 100%" }}
+        initial={false}
+        animate={open ? { opacity: 1, rotateX: 0 } : { opacity: 0, rotateX: 16 }}
+        transition={
+          open
+            ? { opacity: { duration: 0.2, delay: AT + 0.12 }, rotateX: { duration: 0.6, delay: AT + 0.08, ease: out } }
+            : { duration: 0.16, delay: 0.14 }
+        }
+      >
+        <Photo src="/images/carry/nord-buds-3-pro-open.png" alt="OnePlus Nord Buds 3 Pro case open, with one bud lifted out" />
 
-      {/* the buds, sunk in their seats until the lid is up */}
-      {BUDS.map((b, i) => (
+        {/* the left bud: down in its seat, then up and out */}
         <motion.div
-          key={i}
           className="absolute"
-          style={{ left: w * b.x, top: seam + r * 1.15, ...solid, z: inside }}
+          style={{ left: BUD.x * k, top: BUD.y * k, width: BUD.w * k, height: BUD.h * k, transformOrigin: "50% 90%" }}
           initial={false}
-          animate={open ? { y: -h * b.rise - r, rotateZ: b.tilt } : { y: 0, rotateZ: 0 }}
+          animate={open ? { y: 0, rotate: 0 } : { y: SUNK * k, rotate: 5 }}
           transition={
-            open ? { type: "spring", stiffness: 120, damping: 14, delay: 0.95 + i * 0.12 } : { duration: 0.25, ease: "easeIn" }
+            open
+              ? { type: "spring", stiffness: 150, damping: 15, mass: 0.9, delay: AT + 0.42 }
+              : { duration: 0.2, ease: "easeIn" }
           }
         >
-          <Bud r={r} stem={stem} mirror={b.mirror} />
+          <Image
+            src="/images/carry/nord-buds-3-pro-left-bud.png"
+            alt=""
+            fill
+            sizes="(min-width: 900px) 110px, 28vw"
+            loading="eager"
+            draggable={false}
+          />
         </motion.div>
-      ))}
 
-      {/* the lid, hinged along the back of the seam */}
+        {/* the case's front wall, in front of the bud's stem */}
+        <div className="absolute inset-0" style={{ clipPath: FRONT }} aria-hidden>
+          <Photo src="/images/carry/nord-buds-3-pro-open.png" alt="" />
+        </div>
+      </motion.div>
+
+      {/* the shut case's body: tips with the case as it hands over */}
       <motion.div
         className="absolute inset-0"
-        style={{ ...solid, transformOrigin: `50% ${seam}px ${-d / 2}px` }}
+        style={{ clipPath: `inset(${SEAM * 100}% 0 0 0)`, transformOrigin: "50% 100%" }}
         initial={false}
-        animate={{ rotateX: open ? 108 : 0 }}
-        transition={open ? { type: "spring", stiffness: 90, damping: 11, delay: 0.6 } : { type: "spring", stiffness: 160, damping: 20 }}
+        animate={open ? { opacity: 0, rotateX: -12 } : { opacity: 1, rotateX: 0 }}
+        transition={
+          open
+            ? { opacity: { duration: 0.16, delay: AT + 0.2 }, rotateX: { duration: 0.5, delay: AT + 0.04, ease: out } }
+            : { duration: 0.16, delay: 0.12 }
+        }
       >
-        {sections.map((s, i) => (
-          <Section key={i} {...s} w={w} h={h} seam={seam} part="lid" />
-        ))}
-        <div className="absolute inset-0" style={{ transform: `translateZ(${front}px)`, ...solid }}>
-          <FrontPhoto part="lid" seam={seam} h={h} />
+        <Photo src={closed} alt="OnePlus Nord Buds 3 Pro case, shut" />
+      </motion.div>
+
+      {/* the lid, swinging back on its hinge and showing its inside */}
+      <motion.div
+        className="absolute inset-0"
+        style={{ ...solid, transformOrigin: `50% ${seam}px ${-depth}px` }}
+        initial={false}
+        animate={open ? { rotateX: 78, opacity: 0 } : { rotateX: 0, opacity: 1 }}
+        transition={
+          open
+            ? {
+                rotateX: { duration: 0.5, delay: AT, ease: [0.3, 0.7, 0.25, 1] },
+                opacity: { duration: 0.18, delay: AT + 0.24 },
+              }
+            : { rotateX: { type: "spring", stiffness: 280, damping: 26, delay: 0.1 }, opacity: { duration: 0.08, delay: 0.1 } }
+        }
+        aria-hidden
+      >
+        <div className="absolute inset-0" style={{ clipPath: `inset(0 0 ${h - seam}px 0)`, backfaceVisibility: "hidden" }}>
+          <Photo src={closed} alt="" />
         </div>
-        <SeamFace w={w} d={d} seam={seam} z={inside} up={false} />
+        <div
+          className="absolute rounded-[50%]"
+          style={{
+            left: w * 0.035,
+            top: seam,
+            width: w * 0.93,
+            height: depth,
+            transformOrigin: "50% 0",
+            transform: "rotateX(-90deg)",
+            backfaceVisibility: "hidden",
+            // the lid's inside: a dark, glossy shell inside a lit lip, as in the open photo
+            background: "radial-gradient(70% 80% at 50% 58%, #2b2b30, #151517 58%, #0c0c0d 82%)",
+            border: `${Math.max(1.5, w * 0.008)}px solid #46464c`,
+            boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 -10px 18px rgba(255,255,255,0.05)",
+          }}
+        />
       </motion.div>
     </motion.div>
   );
