@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
  * the shut case is its front, cut at the seam into a body and a lid hinged
  * along the back. Behind the seam the body has a top: a lit lip round a dark
  * tray with two seats. The buds are OnePlus's own, cut out of their photo of
- * the open case, standing in those seats below the lip.
+ * the open case, sitting in those seats with their tops showing.
  *
  * Picked up, the case tips its top toward you, the lid lets go with a click
  * and swings back on its hinge until it stands open, and the buds rise out of
@@ -32,6 +32,9 @@ const BUDS = [
   { x: 0.3, z: 0.46, rise: 0.36, tilt: -5, mirror: false, delay: 0.9 },
   { x: 0.7, z: 0.52, rise: 0.15, tilt: 7, mirror: true, delay: 1.02 },
 ];
+
+/** how far a seated bud's top stands above the lip, as a share of the case's width */
+const SEATED = 0.05;
 
 /** the moment the lid lets go, once the case has come up to you */
 const AT = 0.5;
@@ -57,14 +60,26 @@ function Photo({ part, seam, h, alt }: { part: "lid" | "body"; seam: number; h: 
   );
 }
 
+/** the case's outline at the seam, measured on the photo: it runs from 1.7% to 98.2% of its width */
+const RIM_X = [0.019, 0.981] as const;
+
+/** where a bud stands on the tray, as percentages of the tray inside the lip */
+function seat(b: (typeof BUDS)[number], w: number, d: number, lip: number) {
+  const left = w * RIM_X[0] + lip;
+  const across = w * (RIM_X[1] - RIM_X[0]) - 2 * lip;
+  const fromBack = d * (1 - b.z) - lip;
+  return { x: ((w * b.x - left) / across) * 100, y: (fromBack / (d - 2 * lip)) * 100 };
+}
+
 export function Buds({ width, open }: { width: number; open: boolean }) {
   const w = width;
   const h = w * CLOSED;
   const seam = h * SEAM;
   const d = w * DEPTH;
-  const lip = Math.max(2, w * 0.022);
-  // the seam's outline from above: straight across the front, rounding off behind
-  const outline = { left: w * 0.015, width: w * 0.97, height: d };
+  const lip = Math.max(2, w * 0.02);
+  // the seam's outline from above, inside the case's edge: straight across the front, rounding off behind
+  const outline = { left: w * RIM_X[0], width: w * (RIM_X[1] - RIM_X[0]), height: d };
+  const seats = BUDS.map((b) => seat(b, w, d, lip));
 
   return (
     <motion.div
@@ -78,7 +93,7 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
       {/* the body's front */}
       <Photo part="body" seam={seam} h={h} alt="OnePlus Nord Buds 3 Pro case in Starry Black" />
 
-      {/* the body's top: a lit lip round the tray, facing up */}
+      {/* the body's top: a lip that catches the light along its front edge, round the tray, facing up */}
       <div
         className="absolute"
         style={{
@@ -87,27 +102,33 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
           transformOrigin: "50% 0",
           transform: `translateZ(${-d}px) rotateX(90deg)`,
           backfaceVisibility: "hidden",
-          borderRadius: "50% 50% 14% 14% / 92% 92% 8% 8%",
-          background: "linear-gradient(to bottom, #2a2a2e, #3f3f45 70%, #55555c)",
+          borderRadius: "50% 50% 5% 5% / 50% 50% 12% 12%",
+          background: "linear-gradient(to bottom, #1d1d20, #2c2c30 55%, #45454b 93%, #66666d)",
         }}
         aria-hidden
       >
+        {/* the tray: two cupped seats with a socket under each bud, in shadow under the lip */}
         <div
           className="absolute"
           style={{
             inset: lip,
-            borderRadius: "inherit",
+            borderRadius: "50% 50% 16% 16% / 50% 50% 34% 34%",
             background: [
-              "radial-gradient(22% 46% at 30% 56%, #050506, #0b0b0d 60%, transparent 100%)",
-              "radial-gradient(22% 46% at 70% 56%, #050506, #0b0b0d 60%, transparent 100%)",
-              "linear-gradient(to bottom, #0d0d0f, #1c1c20 75%, #242428)",
+              ...seats.map(
+                (p) => `radial-gradient(9% 13% at ${p.x}% ${p.y}%, #000 0%, #000 52%, rgba(0,0,0,0.55) 78%, transparent 100%)`,
+              ),
+              ...seats.map(
+                (p) =>
+                  `radial-gradient(21% 36% at ${p.x}% ${p.y - 2}%, #08080a 0%, #0c0c0e 70%, #2a2a2f 79%, rgba(42,42,47,0) 88%)`,
+              ),
+              "linear-gradient(to bottom, #0a0a0c, #141417 65%, #1d1d21)",
             ].join(", "),
-            boxShadow: "inset 0 2px 6px rgba(0,0,0,0.7)",
+            boxShadow: "inset 0 3px 8px rgba(0,0,0,0.85), inset 0 -1px 0 rgba(255,255,255,0.05)",
           }}
         />
       </div>
 
-      {/* the buds, standing in their seats below the lip until the lid is up */}
+      {/* the buds, sitting in their seats with just their tops showing until the lid is up */}
       {BUDS.map((b, i) => (
         <motion.div
           key={i}
@@ -121,7 +142,7 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
             transformOrigin: "50% 85%",
           }}
           initial={false}
-          animate={open ? { y: 0, rotate: b.tilt } : { y: w * (b.rise + 0.02), rotate: 0 }}
+          animate={open ? { y: 0, rotate: b.tilt } : { y: w * (b.rise - SEATED), rotate: 0 }}
           transition={
             open
               ? { type: "spring", stiffness: 130, damping: 14, mass: 0.9, delay: b.delay }
@@ -146,7 +167,7 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
         className="absolute inset-0"
         style={{ ...solid, transformOrigin: `50% ${seam}px ${-d}px` }}
         initial={false}
-        animate={{ rotateX: open ? 106 : 0 }}
+        animate={{ rotateX: open ? 112 : 0 }}
         transition={
           open
             ? { type: "spring", stiffness: 85, damping: 12, delay: AT }
@@ -154,8 +175,16 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
         }
         aria-hidden
       >
-        <Photo part="lid" seam={seam} h={h} alt="" />
-        {/* its inside: a dark, glossy shell in a lit lip, facing down while it is shut */}
+        {/* its outside, which goes edge on and then away from you as it opens */}
+        <motion.div
+          className="absolute inset-0"
+          initial={false}
+          animate={{ opacity: open ? 0 : 1 }}
+          transition={open ? { duration: 0.1, delay: AT + 0.2 } : { duration: 0.05, delay: 0.12 }}
+        >
+          <Photo part="lid" seam={seam} h={h} alt="" />
+        </motion.div>
+        {/* its inside: a glossy shell in a lip lit along its front edge, facing down while it is shut */}
         <div
           className="absolute"
           style={{
@@ -164,17 +193,20 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
             transformOrigin: "50% 0",
             transform: "rotateX(-90deg)",
             backfaceVisibility: "hidden",
-            borderRadius: "14% 14% 50% 50% / 8% 8% 92% 92%",
-            background: "linear-gradient(to top, #2a2a2e, #3f3f45 70%, #55555c)",
+            borderRadius: "9% 9% 50% 50% / 16% 16% 50% 50%",
+            background: "linear-gradient(to bottom, #66666d, #45454b 6%, #2c2c30 45%, #1d1d20)",
           }}
         >
           <div
             className="absolute"
             style={{
-              inset: lip,
-              borderRadius: "inherit",
-              background: "radial-gradient(80% 90% at 50% 40%, #34343a, #222226 55%, #161619 90%)",
-              boxShadow: "inset 0 -2px 8px rgba(0,0,0,0.6)",
+              inset: lip * 0.8,
+              borderRadius: "8% 8% 50% 50% / 15% 15% 50% 50%",
+              background: [
+                "linear-gradient(104deg, transparent 28%, rgba(255,255,255,0.045) 44%, transparent 60%)",
+                "radial-gradient(90% 80% at 50% 42%, #3a3a40, #27272b 58%, #1a1a1d)",
+              ].join(", "),
+              boxShadow: "inset 0 3px 7px rgba(0,0,0,0.6)",
             }}
           />
         </div>
