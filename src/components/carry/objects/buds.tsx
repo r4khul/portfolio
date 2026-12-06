@@ -75,11 +75,11 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
         animate={open ? { opacity: 1, rotateX: 0 } : { opacity: 0, rotateX: 16 }}
         transition={
           open
-            ? { opacity: { duration: 0.2, delay: AT + 0.12 }, rotateX: { duration: 0.6, delay: AT + 0.08, ease: out } }
+            ? { opacity: { duration: 0.16, delay: AT + 0.1 }, rotateX: { duration: 0.6, delay: AT + 0.06, ease: out } }
             : { duration: 0.16, delay: 0.14 }
         }
       >
-        <Photo src="/images/carry/nord-buds-3-pro-open.png" alt="OnePlus Nord Buds 3 Pro case open, with one bud lifted out" />
+        <Photo src="/images/carry/nord-buds-3-pro-open-empty.png" alt="OnePlus Nord Buds 3 Pro case open, with one bud lifted out" />
 
         {/* the left bud: down in its seat, then up and out */}
         <motion.div
@@ -105,7 +105,7 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
 
         {/* the case's front wall, in front of the bud's stem */}
         <div className="absolute inset-0" style={{ clipPath: FRONT }} aria-hidden>
-          <Photo src="/images/carry/nord-buds-3-pro-open.png" alt="" />
+          <Photo src="/images/carry/nord-buds-3-pro-open-empty.png" alt="" />
         </div>
       </motion.div>
 
@@ -117,7 +117,7 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
         animate={open ? { opacity: 0, rotateX: -12 } : { opacity: 1, rotateX: 0 }}
         transition={
           open
-            ? { opacity: { duration: 0.16, delay: AT + 0.2 }, rotateX: { duration: 0.5, delay: AT + 0.04, ease: out } }
+            ? { opacity: { duration: 0.12, delay: AT + 0.16 }, rotateX: { duration: 0.5, delay: AT + 0.04, ease: out } }
             : { duration: 0.16, delay: 0.12 }
         }
       >
@@ -129,12 +129,12 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
         className="absolute inset-0"
         style={{ ...solid, transformOrigin: `50% ${seam}px ${-depth}px` }}
         initial={false}
-        animate={open ? { rotateX: 78, opacity: 0 } : { rotateX: 0, opacity: 1 }}
+        animate={open ? { rotateX: 64, opacity: 0 } : { rotateX: 0, opacity: 1 }}
         transition={
           open
             ? {
-                rotateX: { duration: 0.5, delay: AT, ease: [0.3, 0.7, 0.25, 1] },
-                opacity: { duration: 0.18, delay: AT + 0.24 },
+                rotateX: { duration: 0.36, delay: AT, ease: [0.3, 0.7, 0.25, 1] },
+                opacity: { duration: 0.14, delay: AT + 0.14 },
               }
             : { rotateX: { type: "spring", stiffness: 280, damping: 26, delay: 0.1 }, opacity: { duration: 0.08, delay: 0.1 } }
         }
@@ -154,7 +154,7 @@ export function Buds({ width, open }: { width: number; open: boolean }) {
             transform: "rotateX(-90deg)",
             backfaceVisibility: "hidden",
             // the lid's inside: a dark, glossy shell inside a lit lip, as in the open photo
-            background: "radial-gradient(70% 80% at 50% 58%, #2b2b30, #151517 58%, #0c0c0d 82%)",
+            background: "radial-gradient(70% 80% at 50% 62%, #3a3a40, #26262a 55%, #1a1a1d 85%)",
             border: `${Math.max(1.5, w * 0.008)}px solid #46464c`,
             boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.6), inset 0 -10px 18px rgba(255,255,255,0.05)",
           }}
