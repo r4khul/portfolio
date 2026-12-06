@@ -20,7 +20,8 @@ export type SfxName =
   | "twist"
   | "snap"
   | "beep"
-  | "thud";
+  | "boot"
+  | "wake";
 
 /** sounds shipped as files; the rest are synthesised below */
 const SOURCES: Partial<Record<SfxName, string>> = {
@@ -199,13 +200,36 @@ function makeCarry(): Partial<Record<SfxName, AudioBuffer | null>> {
     return (Math.sin(TAU * f * t) + Math.sin(TAU * 3 * f * t) / 3) * env * 0.6;
   }, 0.12);
 
-  // something set down on the desk
-  const thudBand = band(60, 700);
-  const thud = synth(0.18, (t, n) => {
-    return (Math.sin(TAU * 95 * t) * 0.8 + thudBand(n()) * 0.6) * Math.exp(-t * 28) * Math.min(1, t * 900);
-  }, 0.22);
+  // a laptop starting up: one warm, full major chord, struck softly and left to ring
+  const chord = [92.5, 138.59, 185, 233.08, 277.18, 369.99]; // F#2 C#3 F#3 A#3 C#4 F#4
+  const boot = synth(2.8, (t) => {
+    const env = Math.min(1, t * 45) * Math.exp(-t * 1.25);
+    let v = 0;
+    chord.forEach((f, i) => {
+      const weight = 1 - i * 0.09;
+      // two voices a few cents apart, for the body of a real instrument
+      for (const d of [0.9985, 1.0015]) {
+        const p = TAU * f * d * t;
+        v += weight * (Math.sin(p) + 0.42 * Math.sin(2 * p) * Math.exp(-t * 2.2) + 0.16 * Math.sin(3 * p) * Math.exp(-t * 3.5));
+      }
+    });
+    return v * env;
+  }, 0.3);
 
-  return { twist, snap, beep, thud };
+  // a phone waking: three soft glassy notes, rising quickly
+  const notes = [659.25, 987.77, 1318.51]; // E5 B5 E6
+  const wake = synth(1.3, (t) => {
+    let v = 0;
+    notes.forEach((f, i) => {
+      const at = t - i * 0.085;
+      if (at < 0) return;
+      const env = Math.min(1, at * 260) * Math.exp(-at * (3.6 + i * 0.5));
+      v += (Math.sin(TAU * f * at) + 0.22 * Math.sin(TAU * f * 3.98 * at) * Math.exp(-at * 18)) * env;
+    });
+    return v;
+  }, 0.24);
+
+  return { twist, snap, beep, boot, wake };
 }
 
 /** Fetch + decode every sound once. Safe to call repeatedly. */

@@ -166,7 +166,6 @@ export function Desk() {
   const [landed, setLanded] = useState(false);
   const { playClick } = useAudioFeedback();
   const sound = useCarrySound();
-  const selectedRef = useRef<CarryId | null>(null);
 
   const ready = size !== null;
   useEffect(() => {
@@ -191,15 +190,11 @@ export function Desk() {
       haptic("select");
       playClick();
 
-      // each thing makes its own sound, at the moment it does the thing
-      const was = selectedRef.current;
-      selectedRef.current = id;
+      // the Mac, the Pixel and the case make their own sound as they open
       sound.cancel();
-      if (was && was !== id) {
-        if (was === "nord-buds-3-pro") sound.play("snap", { delay: 200, volume: 0.7, rate: 0.9 });
-        sound.play("thud", { delay: 640, volume: 0.4 });
-      }
-      if (id === "nord-buds-3-pro") sound.play("snap", { delay: 700, volume: 0.6, rate: 1.12 });
+      if (id === "macbook-air-m5") sound.play("boot", { delay: 1150, volume: 0.7 });
+      if (id === "pixel-10a") sound.play("wake", { delay: 850, volume: 0.8 });
+      if (id === "nord-buds-3-pro") sound.play("snap", { delay: 600, volume: 0.55, rate: 1.12 });
       if (id === "casio-ae-1200whd") sound.play("beep", { delay: 1000 });
 
       setSelected(id);
@@ -234,7 +229,6 @@ export function Desk() {
     const id = new URLSearchParams(window.location.search).get("item") as CarryId | null;
     if (!id || !IDS.includes(id)) return;
     const t = window.setTimeout(() => {
-      selectedRef.current = id;
       setSelected(id);
     }, 1100);
     return () => window.clearTimeout(t);
