@@ -13,8 +13,8 @@ import type { CSSProperties } from "react";
  *
  * Picked up, the case tips its top toward you, the lid lets go with a click
  * and swings back on its hinge until it stands open, and the buds rise out of
- * their seats, the left one most of the way, the right one just enough to
- * reach for. Nothing is swapped for a picture of the end: it is the same case
+ * their seats, the left one all the way, the right one nearly as far, up to
+ * the tip of its stem. Nothing is swapped for a picture of the end: it is the same case
  * all the way through.
  */
 
@@ -30,7 +30,7 @@ const BUD_H = 297 / 600;
 const BUDS = [
   // across the case, how deep in it, how far it rises above the lip, and its lean
   { x: 0.3, z: 0.46, rise: 0.36, tilt: -5, mirror: false, delay: 0.9 },
-  { x: 0.7, z: 0.52, rise: 0.15, tilt: 7, mirror: true, delay: 1.02 },
+  { x: 0.7, z: 0.52, rise: 0.3, tilt: 7, mirror: true, delay: 1.02 },
 ];
 
 /** how far a seated bud's top stands above the lip, as a share of the case's width */
