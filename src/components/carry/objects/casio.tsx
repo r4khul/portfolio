@@ -82,9 +82,17 @@ const TOP = 92;
 const BOTTOM = 790;
 /** the bracelet's width, in photo pixels */
 const BAND_X = [150, 488] as const;
-/** the loop's ends are half circles of this radius, in photo pixels */
-const BEND = 130;
-const LINKS_PER_BEND = 8;
+/**
+ * The loop, in photo pixels: how far below the face it reaches at the clasp,
+ * how far it runs on past the photo before it turns under, and how long each
+ * link is.
+ */
+const DEPTH = 380;
+const RUN = 160;
+const TURN = 330;
+const PITCH = 46;
+/** the bracelet already leans away a little where it leaves the photo */
+const LEAN = 0.25;
 const LIGHT = { x: -0.6, y: -0.8 };
 /** light on the loop, in its own plane: from above you and a little toward the top */
 const LOOP_LIGHT = { y: -0.45, z: 0.89 };
@@ -95,44 +103,63 @@ const steel = (l: number) =>
 /**
  * Steel links, one per `pitch`: a wide centre link between two side links
  * set half a link off, each brushed and lit from its top, with a dark gap at
- * its end, as on the AE-1200's bracelet.
+ * its end and between them, as on the AE-1200's bracelet.
  */
 function links(l: number, pitch: number) {
-  const link = (a: number) =>
-    `linear-gradient(to bottom, hsl(212 6% ${Math.min(95, l + 16)}%), hsl(212 5% ${l}%) 30%, hsl(212 5% ${Math.max(12, l - 12)}%) 86%, hsl(212 8% ${Math.max(8, l - 40)}%) ${a}%)`;
+  const link = `linear-gradient(to bottom, hsl(210 8% ${Math.min(97, l + 16)}%), hsl(210 5% ${l}%) 34%, hsl(210 5% ${Math.max(14, l - 11)}%) 82%, hsl(210 8% ${Math.max(9, l - 46)}%) 92%)`;
+  const seams =
+    "linear-gradient(to right, transparent 20.6%, rgba(18,20,23,0.7) 20.6%, rgba(18,20,23,0.7) 21.6%, transparent 21.6%, transparent 78.4%, rgba(18,20,23,0.7) 78.4%, rgba(18,20,23,0.7) 79.4%, transparent 79.4%)";
   return {
-    backgroundImage: `${link(92)}, ${link(92)}, ${link(92)}`,
-    backgroundSize: `58% ${pitch}px, 21.5% ${pitch}px, 21.5% ${pitch}px`,
-    backgroundPosition: `50% 0, 0 ${pitch / 2}px, 100% ${pitch / 2}px`,
-    backgroundRepeat: "repeat-y",
+    backgroundImage: `${seams}, ${link}, ${link}, ${link}`,
+    backgroundSize: `100% 100%, 58% ${pitch}px, 21.5% ${pitch}px, 21.5% ${pitch}px`,
+    backgroundPosition: `0 0, 50% 0, 0 ${pitch / 2}px, 100% ${pitch / 2}px`,
+    backgroundRepeat: "no-repeat, repeat-y, repeat-y, repeat-y",
   };
 }
 
 type Link = { y: number; z: number; angle: number; length: number };
 
 /**
- * The bracelet behind the case, as rigid links: from the bottom of the photo
- * round a half circle, back along under the case, and round again to the top,
- * in photo pixels, with z measured down from the face.
+ * The bracelet behind the case, as rigid links of equal length laid along an
+ * oval: on from the bottom of the photo, easing round and back under the case
+ * to the clasp, and up the same way to the top of the photo. Photo pixels,
+ * with z measured down from the face.
  */
 function loop(): Link[] {
-  const out: Link[] = [];
-  const step = Math.PI / LINKS_PER_BEND;
-  const bend = (cy: number, from: number, sign: number) => {
-    for (let i = 0; i < LINKS_PER_BEND; i++) {
-      const a0 = from + sign * step * i;
-      const a1 = a0 + sign * step;
-      const p0 = { y: cy + BEND * Math.sin(a0), z: -BEND + BEND * Math.cos(a0) };
-      const p1 = { y: cy + BEND * Math.sin(a1), z: -BEND + BEND * Math.cos(a1) };
-      out.push({ y: p0.y, z: p0.z, angle: Math.atan2(p1.z - p0.z, p1.y - p0.y), length: Math.hypot(p1.y - p0.y, p1.z - p0.z) });
-    }
+  const mid = (TOP + BOTTOM) / 2;
+  const lean = Math.hypot(1, LEAN);
+  const p = [
+    [BOTTOM, 0],
+    [BOTTOM + RUN / lean, (-LEAN * RUN) / lean],
+    [mid + TURN, -DEPTH],
+    [mid, -DEPTH],
+  ];
+  const at = (t: number) =>
+    [0, 1].map((j) => (1 - t) ** 3 * p[0][j] + 3 * (1 - t) ** 2 * t * p[1][j] + 3 * (1 - t) * t * t * p[2][j] + t ** 3 * p[3][j]);
+  // the whole loop as a fine polyline: down the bottom half, then the top half mirrored, back to the face
+  const n = 400;
+  const fine: number[][] = [];
+  for (let i = 0; i <= n; i++) fine.push(at(i / n));
+  for (let i = n - 1; i >= 0; i--) {
+    const [y, z] = at(i / n);
+    fine.push([2 * mid - y, z]);
+  }
+  const run = [0];
+  for (let i = 1; i < fine.length; i++) run.push(run[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+  const total = run[run.length - 1];
+  const count = Math.round(total / PITCH);
+  const point = (s: number) => {
+    let i = 1;
+    while (i < run.length - 1 && run[i] < s) i++;
+    const f = (s - run[i - 1]) / (run[i] - run[i - 1] || 1);
+    return [fine[i - 1][0] + (fine[i][0] - fine[i - 1][0]) * f, fine[i - 1][1] + (fine[i][1] - fine[i - 1][1]) * f];
   };
-  // round the bottom end, from the face down to the back
-  bend(BOTTOM, 0, 1);
-  // along the back, under the case
-  out.push({ y: BOTTOM, z: -2 * BEND, angle: Math.PI, length: BOTTOM - TOP });
-  // round the top end, back up to the face
-  bend(TOP, Math.PI, 1);
+  const out: Link[] = [];
+  for (let i = 0; i < count; i++) {
+    const [y0, z0] = point((total * i) / count);
+    const [y1, z1] = point((total * (i + 1)) / count);
+    out.push({ y: y0, z: z0, angle: Math.atan2(z1 - z0, y1 - y0), length: Math.hypot(y1 - y0, z1 - z0) });
+  }
   return out;
 }
 const LOOP = loop();
@@ -176,59 +203,70 @@ function Wall({
   );
 }
 
-/** one link of the loop: its outside, its inside and its two edges */
-function LoopLink({ link, k, face, band, clasp }: { link: Link; k: number; face: number; band: number; clasp?: boolean }) {
+/** one link of the loop: its outside, its inside and its two edges, each placed on its own */
+function LoopLink({ link, k, face, band }: { link: Link; k: number; face: number; band: number }) {
   const width = (BAND_X[1] - BAND_X[0]) * k;
-  const length = link.length * k + 0.8;
-  const pitch = (2 * BEND * Math.sin(Math.PI / (2 * LINKS_PER_BEND))) * k;
+  const length = link.length * k + 0.7;
+  const pitch = link.length * k;
   // the outward normal, in the loop's plane: (y, z) = (-sin, cos) of the link's angle
   const lit = 0.5 + 0.5 * (-Math.sin(link.angle) * LOOP_LIGHT.y + Math.cos(link.angle) * LOOP_LIGHT.z);
-  const l = 40 + lit * 42;
+  const l = 46 + lit * 44;
+  const edge = 50 + lit * 18;
+  const at = `translate3d(${BAND_X[0] * k}px, ${link.y * k}px, ${face + link.z * k}px) rotateX(${link.angle}rad)`;
+  const base = { position: "absolute", top: 0, left: 0, height: length, transformOrigin: "0 0" } as const;
+  return (
+    <>
+      <div style={{ ...base, width, transform: at, backfaceVisibility: "hidden", ...links(l, pitch) }} aria-hidden />
+      <div
+        style={{
+          ...base,
+          width,
+          transform: `${at} translateZ(${-band}px) translateX(${width}px) rotateY(180deg)`,
+          backfaceVisibility: "hidden",
+          ...links(Math.max(20, l - 24), pitch),
+        }}
+        aria-hidden
+      />
+      <div
+        style={{
+          ...base,
+          width: band,
+          transform: `${at} translateX(${width}px) rotateY(90deg)`,
+          background: `linear-gradient(to right, hsl(212 6% ${edge}%), hsl(212 6% ${edge - 14}%))`,
+        }}
+        aria-hidden
+      />
+      <div
+        style={{
+          ...base,
+          width: band,
+          transform: `${at} translateZ(${-band}px) rotateY(-90deg)`,
+          background: `linear-gradient(to right, hsl(212 6% ${edge - 6}%), hsl(212 6% ${edge + 10}%))`,
+        }}
+        aria-hidden
+      />
+    </>
+  );
+}
+
+/** the fold-over clasp, on the outside of the loop at the back */
+function Clasp({ k, face }: { k: number; face: number }) {
+  const length = PITCH * 2.4;
   return (
     <div
-      className="absolute top-0 left-0"
+      className="absolute rounded-[3px]"
       style={{
-        width,
-        height: length,
-        transformStyle: "preserve-3d",
-        transformOrigin: "0 0",
-        transform: `translate3d(${BAND_X[0] * k}px, ${link.y * k}px, ${face + link.z * k}px) rotateX(${link.angle}rad)`,
+        top: 0,
+        left: (BAND_X[0] + (BAND_X[1] - BAND_X[0]) * 0.06) * k,
+        width: (BAND_X[1] - BAND_X[0]) * 0.88 * k,
+        height: length * k,
+        transform: `translate3d(0, ${((TOP + BOTTOM) / 2 - length / 2) * k}px, ${face - DEPTH * k - 0.8}px) rotateX(180deg)`,
+        backfaceVisibility: "hidden",
+        background: "linear-gradient(to bottom, hsl(212 8% 70%), hsl(212 5% 52%) 45%, hsl(212 6% 36%))",
+        boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.3)",
       }}
       aria-hidden
-    >
-      <div className="absolute inset-0" style={{ ...links(l, pitch), backfaceVisibility: "hidden" }} />
-      <div
-        className="absolute inset-0"
-        style={{
-          ...links(Math.max(18, l - 26), pitch),
-          transform: `translateZ(${-band}px) rotateY(180deg)`,
-          backfaceVisibility: "hidden",
-        }}
-      />
-      <div
-        className="absolute top-0 left-0 h-full"
-        style={{ width: band, transformOrigin: "0 0", transform: `translateZ(${-band}px) rotateY(-90deg)`, background: steel(l - 14) }}
-      />
-      <div
-        className="absolute top-0 h-full"
-        style={{ left: width, width: band, transformOrigin: "0 0", transform: "rotateY(90deg)", background: steel(l - 22) }}
-      />
-      {clasp && (
-        <div
-          className="absolute rounded-[3px]"
-          style={{
-            left: "6%",
-            right: "6%",
-            top: "38%",
-            height: "24%",
-            transform: "translateZ(1.2px)",
-            backfaceVisibility: "hidden",
-            background: `linear-gradient(to bottom, hsl(212 8% ${Math.min(96, l + 22)}%), hsl(212 5% ${l + 4}%) 45%, hsl(212 6% ${l - 14}%))`,
-            boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.25)",
-          }}
-        />
-      )}
-    </div>
+    />
   );
 }
 
@@ -260,17 +298,18 @@ export function Casio({
       animate={
         open
           ? {
-              rotateY: [0, -58, 9, 0],
-              rotateX: [0, 26, -4, 0],
-              rotateZ: [0, 5, 0, 0],
+              rotateY: [0, -54, 7, 0],
+              rotateX: [0, 24, -3, 0],
+              rotateZ: [0, 4, -1, 0],
             }
           : { rotateY: 0, rotateX: 0, rotateZ: 0 }
       }
       transition={{
-        duration: open ? 1.7 : 0.5,
+        duration: open ? 1.9 : 0.5,
         delay: open ? 0.15 : 0,
-        times: open ? [0, 0.42, 0.78, 1] : undefined,
-        ease: "easeInOut",
+        times: open ? [0, 0.44, 0.8, 1] : undefined,
+        // over, back past centre, and a soft settle facing you
+        ease: open ? ["easeInOut", "easeInOut", "easeOut"] : "easeInOut",
       }}
     >
       {/* its sides: the case's full depth, the bracelet's thinner links */}
@@ -307,8 +346,9 @@ export function Casio({
 
       {/* the bracelet, closed behind it */}
       {LOOP.map((link, i) => (
-        <LoopLink key={`l${i}`} link={link} k={k} face={depth / 2} band={band * 0.75} clasp={i === LINKS_PER_BEND} />
+        <LoopLink key={`l${i}`} link={link} k={k} face={depth / 2} band={band * 0.8} />
       ))}
+      <Clasp k={k} face={depth / 2} />
 
       <div
         className="absolute inset-0"
