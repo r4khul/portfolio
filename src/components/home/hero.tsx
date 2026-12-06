@@ -15,13 +15,14 @@ import { OpenToWorkBadge } from "@/components/ui/open-to-work-badge";
 import { GitHubContributionGraph } from "@/components/home/github-graph";
 import { LivingBanner } from "@/components/home/banner/living-banner";
 import { Reveal } from "@/components/ui/reveal";
+import { CarryStatus } from "@/components/home/carry-status";
 import { useAudioFeedback } from "@/lib/hooks/use-audio-feedback";
 
 export function Hero() {
   const { playClick } = useAudioFeedback();
 
   return (
-    <section aria-label="Intro">
+    <section aria-label="Intro" className="relative">
       {/* Cover banner: a living rooftop scene (sky, type, pigeons) */}
       <Reveal>
         <div className="relative h-40 overflow-hidden sm:h-52">
@@ -47,6 +48,7 @@ export function Hero() {
                       className="size-full object-cover"
                     />
                   </div>
+                  <CarryStatus />
                 </div>
               </Reveal>
 
