@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import savedEnte from "@/data/ente-pr-snapshot.json";
 
 const REPOSITORIES = {
   ente: {
@@ -57,6 +58,99 @@ function preview(body: string | null, status: "merged" | "review") {
     : "Open pull request, currently under review.";
 }
 
+type Lines = { additions: number; deletions: number };
+
+type GitHubLinesResponse = {
+  data?: {
+    search?: {
+      pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      nodes: Array<{ number?: number; additions?: number; deletions?: number }>;
+    };
+  };
+};
+
+/**
+ * The lines each merged pull request changed. Search does not carry them and
+ * GraphQL needs a token, so without one, or if this fails, there are none and
+ * the page counts from its saved copy.
+ */
+async function fetchLines(
+  project: (typeof REPOSITORIES)[RepositorySlug],
+  token: string,
+  signal: AbortSignal,
+): Promise<Map<number, Lines>> {
+  const lines = new Map<number, Lines>();
+  const query = `query($q: String!, $after: String) {
+    search(query: $q, type: ISSUE, first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { ... on PullRequest { number additions deletions } }
+    }
+  }`;
+  const q = `repo:${project.repository} author:${project.author} is:pr is:public is:merged`;
+
+  try {
+    let after: string | null = null;
+    for (let page = 0; page < MAX_RESULTS / PAGE_SIZE; page++) {
+      const response: Response = await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "User-Agent": "Portfolio-App" },
+        body: JSON.stringify({ query, variables: { q, after } }),
+        signal,
+      });
+      if (!response.ok) break;
+      const search: NonNullable<GitHubLinesResponse["data"]>["search"] = ((await response.json()) as GitHubLinesResponse).data?.search;
+      if (!search) break;
+      for (const node of search.nodes) {
+        if (Number.isInteger(node.number) && Number.isInteger(node.additions) && Number.isInteger(node.deletions)) {
+          lines.set(node.number!, { additions: node.additions!, deletions: node.deletions! });
+        }
+      }
+      if (!search.pageInfo.hasNextPage) break;
+      after = search.pageInfo.endCursor;
+    }
+  } catch {
+    // The list still loads; its lines come from the saved copy.
+  }
+  return lines;
+}
+
+/** pull requests whose lines the Ente page already has, from its saved copy */
+const savedEnteNumbers = new Set(savedEnte.map((pr) => pr.number));
+/** at most this many pull requests are looked up one by one per refresh */
+const MAX_LOOKUPS = 25;
+
+/**
+ * Lines for merged pull requests newer than the saved copy, looked up one by
+ * one. A merged pull request never changes, so each answer is kept for a day,
+ * and this works without a token, so the totals stay current either way.
+ */
+async function fetchNewLines(
+  project: (typeof REPOSITORIES)[RepositorySlug],
+  numbers: number[],
+  headers: HeadersInit,
+  signal: AbortSignal,
+): Promise<Map<number, Lines>> {
+  const found = await Promise.all(
+    numbers.slice(0, MAX_LOOKUPS).map(async (number) => {
+      try {
+        const response = await fetch(`https://api.github.com/repos/${project.repository}/pulls/${number}`, {
+          headers,
+          signal,
+          next: { revalidate: 86_400 },
+        });
+        if (!response.ok) return null;
+        const { additions, deletions } = (await response.json()) as Partial<Lines>;
+        return Number.isInteger(additions) && Number.isInteger(deletions)
+          ? ([number, { additions: additions!, deletions: deletions! }] as const)
+          : null;
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return new Map(found.filter((entry) => entry !== null));
+}
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ slug: string }> },
@@ -108,7 +202,7 @@ export async function GET(
   }
 
   try {
-    const first = await fetchPage(1);
+    const [first, lines] = await Promise.all([fetchPage(1), token ? fetchLines(project, token, signal) : new Map()]);
     const remainingPages = Math.max(0, Math.ceil(first.total_count / PAGE_SIZE) - 1);
     const rest = await Promise.all(Array.from({ length: remainingPages }, (_, index) => fetchPage(index + 2)));
     const items = [first, ...rest].flatMap((page) => page.items);
@@ -117,19 +211,34 @@ export async function GET(
       throw new Error("GitHub search ended before all results were returned");
     }
 
-    const pullRequests = [...uniqueItems.values()]
+    const kept = [...uniqueItems.values()]
       // Closed PRs are deliberately excluded unless GitHub marks them as merged.
-      .filter((item) => item.state === "open" || Boolean(item.pull_request?.merged_at))
+      .filter((item) => item.state === "open" || Boolean(item.pull_request?.merged_at));
+
+    // Only the Ente page counts lines; fill in any merged pull request that neither GitHub's
+    // answer above nor the page's saved copy covers.
+    if (slug === "ente") {
+      const missing = kept
+        .filter((item) => item.state !== "open" && !lines.has(item.number) && !savedEnteNumbers.has(item.number))
+        .map((item) => item.number);
+      if (missing.length) {
+        for (const [number, found] of await fetchNewLines(project, missing, headers, signal)) lines.set(number, found);
+      }
+    }
+
+    const pullRequests = kept
       .map((item) => {
         const status = item.state === "open" ? "review" : "merged";
 
         return {
+          number: item.number,
           title: `PR #${item.number}`,
           fullTitle: item.title,
           url: item.html_url,
           status,
           description: preview(item.body, status),
           updatedAt: item.updated_at,
+          ...lines.get(item.number),
         };
       });
 

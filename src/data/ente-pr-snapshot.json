@@ -1,0 +1,807 @@
+[
+  {
+    "additions": 7,
+    "deletions": 5,
+    "number": 15401,
+    "status": "merged",
+    "title": "[mobile][photos] Hold the Memories wordmark longer"
+  },
+  {
+    "additions": 31,
+    "deletions": 4,
+    "number": 15400,
+    "status": "merged",
+    "title": "[mobile][photos] Add a map button to places"
+  },
+  {
+    "additions": 6084,
+    "deletions": 1151,
+    "number": 15379,
+    "status": "merged",
+    "title": "[mobile][photos] Turn What's new into a full-screen story"
+  },
+  {
+    "additions": 6,
+    "deletions": 0,
+    "number": 15367,
+    "status": "merged",
+    "title": "[mobile][photos] Pause in-app Christmas effects"
+  },
+  {
+    "additions": 2,
+    "deletions": 0,
+    "number": 15332,
+    "status": "merged",
+    "title": "[mobile][photos] Fix trackpad swipe dismissal on iPad"
+  },
+  {
+    "additions": 0,
+    "deletions": 8,
+    "number": 15327,
+    "status": "merged",
+    "title": "[mobile][photos] Remove repeated subscription help copy"
+  },
+  {
+    "additions": 1765,
+    "deletions": 696,
+    "number": 15315,
+    "status": "merged",
+    "title": "[mobile][photos] Email-first sign-up and a first-import screen that asks how people heard about Ente"
+  },
+  {
+    "additions": 1859,
+    "deletions": 209,
+    "number": 15242,
+    "status": "merged",
+    "title": "[mobile][photos] Add an end card to Memories videos"
+  },
+  {
+    "additions": 273,
+    "deletions": 99,
+    "number": 15224,
+    "status": "merged",
+    "title": "[mobile][photos] Show shared album upload progress"
+  },
+  {
+    "additions": 22,
+    "deletions": 9,
+    "number": 15223,
+    "status": "merged",
+    "title": "[mobile][photos] Align picker progress with button corners"
+  },
+  {
+    "additions": 103,
+    "deletions": 180,
+    "number": 15211,
+    "status": "merged",
+    "title": "[mobile][photos] Move Picture-in-Picture into the platform plugin"
+  },
+  {
+    "additions": 415,
+    "deletions": 43,
+    "number": 15205,
+    "status": "merged",
+    "title": "[mobile][photos] Add subscription help"
+  },
+  {
+    "additions": 612,
+    "deletions": 5,
+    "number": 15200,
+    "status": "merged",
+    "title": "[mobile][photos] Add Picture-in-Picture for videos on Android"
+  },
+  {
+    "additions": 648,
+    "deletions": 20,
+    "number": 15168,
+    "status": "merged",
+    "title": "[mobile][photos] Improve Memories video exports"
+  },
+  {
+    "additions": 423,
+    "deletions": 79,
+    "number": 15141,
+    "status": "merged",
+    "title": "[mobile][photos] Show Android picker download progress"
+  },
+  {
+    "additions": 1710,
+    "deletions": 28,
+    "number": 15116,
+    "status": "merged",
+    "title": "[mobile][photos] Add Picture-in-Picture for videos on iOS"
+  },
+  {
+    "additions": 21,
+    "deletions": 20,
+    "number": 15113,
+    "status": "merged",
+    "title": "[mobile] Fix misleading subscription, recovery and sharing translations"
+  },
+  {
+    "additions": 4241,
+    "deletions": 674,
+    "number": 15075,
+    "status": "merged",
+    "title": "[mobile][photos] Explore photos on the map"
+  },
+  {
+    "additions": 24,
+    "deletions": 44,
+    "number": 15012,
+    "status": "merged",
+    "title": "[mob][photos] Open Review old photos from What's new"
+  },
+  {
+    "additions": 2,
+    "deletions": 1,
+    "number": 14957,
+    "status": "merged",
+    "title": "[mobile][photos] Hide photo actions in Guest view"
+  },
+  {
+    "additions": 9,
+    "deletions": 9,
+    "number": 14945,
+    "status": "merged",
+    "title": "[mobile][photos] Enable old photo review for all users"
+  },
+  {
+    "additions": 22,
+    "deletions": 13,
+    "number": 14939,
+    "status": "merged",
+    "title": "[mobile][photos] Improve photo review loading and viewer"
+  },
+  {
+    "additions": 264,
+    "deletions": 5,
+    "number": 14902,
+    "status": "merged",
+    "title": "[mobile][photos] Page selection actions and speed up their sheet"
+  },
+  {
+    "additions": 101,
+    "deletions": 101,
+    "number": 14889,
+    "status": "merged",
+    "title": "[mobile] Fix more misleading account, legacy and deletion translations"
+  },
+  {
+    "additions": 12,
+    "deletions": 13,
+    "number": 14884,
+    "status": "merged",
+    "title": "[mobile][photos] Reuse photo bytes when opening the editor"
+  },
+  {
+    "additions": 141,
+    "deletions": 221,
+    "number": 14883,
+    "status": "merged",
+    "title": "[mob][photos] Redesign the start-without-account permission screen"
+  },
+  {
+    "additions": 393,
+    "deletions": 200,
+    "number": 14855,
+    "status": "merged",
+    "title": "[mobile][photos] Keep Android picker selections across Photos and Device"
+  },
+  {
+    "additions": 27,
+    "deletions": 24,
+    "number": 14850,
+    "status": "merged",
+    "title": "[mobile] Fix misleading security and deletion translations"
+  },
+  {
+    "additions": 1190,
+    "deletions": 443,
+    "number": 14808,
+    "status": "merged",
+    "title": "[mobile][photos] Support local galleries in the Android photo picker"
+  },
+  {
+    "additions": 80,
+    "deletions": 0,
+    "number": 14754,
+    "status": "merged",
+    "title": "[server] Accept the sign-up source after account creation"
+  },
+  {
+    "additions": 3,
+    "deletions": 2,
+    "number": 14718,
+    "status": "merged",
+    "title": "[mobile][photos] Rename Faster uploads to Smart routing"
+  },
+  {
+    "additions": 2658,
+    "deletions": 529,
+    "number": 14683,
+    "status": "merged",
+    "title": "[mobile][photos] Improve the Android photo picker"
+  },
+  {
+    "additions": 121,
+    "deletions": 39,
+    "number": 14653,
+    "status": "merged",
+    "title": "[mobile][photos] Show all selection actions in the collapsed row"
+  },
+  {
+    "additions": 191,
+    "deletions": 87,
+    "number": 14580,
+    "status": "merged",
+    "title": "[mobile][photos] Keep selection actions in place while the sheet expands"
+  },
+  {
+    "additions": 199,
+    "deletions": 49,
+    "number": 14558,
+    "status": "merged",
+    "title": "[mobile][photos] Polish old photo review"
+  },
+  {
+    "additions": 518,
+    "deletions": 224,
+    "number": 14540,
+    "status": "merged",
+    "title": "[rust][cli][mobile][web] Share location radius checks through Rust"
+  },
+  {
+    "additions": 3,
+    "deletions": 0,
+    "number": 14495,
+    "status": "merged",
+    "title": "[mobile][photos] Fix deselecting photos in device Trash"
+  },
+  {
+    "additions": 2849,
+    "deletions": 28,
+    "number": 14469,
+    "status": "merged",
+    "title": "[mobile][photos] Share memories as video "
+  },
+  {
+    "additions": 1194,
+    "deletions": 364,
+    "number": 14438,
+    "status": "merged",
+    "title": "[mobile][photos] Improve old photo review"
+  },
+  {
+    "additions": 218,
+    "deletions": 92,
+    "number": 14426,
+    "status": "merged",
+    "title": "[mob][photos] Collapse selection actions into a scrolling row"
+  },
+  {
+    "additions": 330,
+    "deletions": 352,
+    "number": 14406,
+    "status": "merged",
+    "title": "[mobile][photos] Refine subscription screens and Locker preview"
+  },
+  {
+    "additions": 24,
+    "deletions": 3,
+    "number": 14356,
+    "status": "merged",
+    "title": "[mobile][photos] Preserve app lock after iOS background launch"
+  },
+  {
+    "additions": 109,
+    "deletions": 8,
+    "number": 14315,
+    "status": "merged",
+    "title": "[mobile][photos] Animate empty state illustrations"
+  },
+  {
+    "additions": 360,
+    "deletions": 30,
+    "number": 14262,
+    "status": "merged",
+    "title": "[mobile] Store session tokens in secure storage"
+  },
+  {
+    "additions": 82,
+    "deletions": 69,
+    "number": 14225,
+    "status": "merged",
+    "title": "[rust][mobile] Move recovery key mnemonic conversion to shared Rust"
+  },
+  {
+    "additions": 4141,
+    "deletions": 12,
+    "number": 14176,
+    "status": "merged",
+    "title": "[mobile][photos] Add gallery cleanup in free up space"
+  },
+  {
+    "additions": 2,
+    "deletions": 1,
+    "number": 14151,
+    "status": "merged",
+    "title": "[mobile][photos] Fix device picker video playback"
+  },
+  {
+    "additions": 18,
+    "deletions": 23,
+    "number": 14147,
+    "status": "merged",
+    "title": "[mobile][photos] Defer people sharing list creation until tap"
+  },
+  {
+    "additions": 17,
+    "deletions": 1,
+    "number": 14129,
+    "status": "merged",
+    "title": "[mobile][photos] Prevent crop editor from getting stuck "
+  },
+  {
+    "additions": 509,
+    "deletions": 195,
+    "number": 14078,
+    "status": "merged",
+    "title": "[mobile][photos] Extend album covers and Hero transitions to people"
+  },
+  {
+    "additions": 1833,
+    "deletions": 583,
+    "number": 14060,
+    "status": "merged",
+    "title": "[mobile][photos] Revamp subscription screens"
+  },
+  {
+    "additions": 32,
+    "deletions": 4,
+    "number": 14054,
+    "status": "merged",
+    "title": "[mobile][photos] Fix album cover transitions in list view"
+  },
+  {
+    "additions": 16,
+    "deletions": 12,
+    "number": 14026,
+    "status": "merged",
+    "title": "[mob][photos] Pad minutes in hour-long video durations"
+  },
+  {
+    "additions": 6,
+    "deletions": 1,
+    "number": 14001,
+    "status": "merged",
+    "title": "[mob][photos] Keep album details Save reachable above the keyboard"
+  },
+  {
+    "additions": 125,
+    "deletions": 73,
+    "number": 13974,
+    "status": "merged",
+    "title": "[mob][photos] Improve Add more sheet selection"
+  },
+  {
+    "additions": 160,
+    "deletions": 70,
+    "number": 13961,
+    "status": "merged",
+    "title": "[mob][photos] Extend album covers to Discover"
+  },
+  {
+    "additions": 2248,
+    "deletions": 139,
+    "number": 13960,
+    "status": "merged",
+    "title": "[mob][photos] Replace the device picker with Ente gallery controls"
+  },
+  {
+    "additions": 156,
+    "deletions": 41,
+    "number": 13881,
+    "status": "merged",
+    "title": "[mob][photos] Extend album covers to locations"
+  },
+  {
+    "additions": 187,
+    "deletions": 69,
+    "number": 13847,
+    "status": "merged",
+    "title": "[mob][photos] Extend album covers to device albums"
+  },
+  {
+    "additions": 60,
+    "deletions": 4,
+    "number": 13780,
+    "status": "merged",
+    "title": "[mobile][photos] Fix album pin ordering in Archive and Shared"
+  },
+  {
+    "additions": 47,
+    "deletions": 3,
+    "number": 13767,
+    "status": "merged",
+    "title": "[mob][photos] Fix app getting stuck after hiding an album"
+  },
+  {
+    "additions": 32,
+    "deletions": 0,
+    "number": 13747,
+    "status": "merged",
+    "title": "[mobile][photos] Refresh Links list after public link removal"
+  },
+  {
+    "additions": 340,
+    "deletions": 582,
+    "number": 13721,
+    "status": "merged",
+    "title": "[mobile][photos] Unify album and people selection sheets"
+  },
+  {
+    "additions": 0,
+    "deletions": 1,
+    "number": 13718,
+    "status": "merged",
+    "title": "[mob][photos] Remove ML consent sheet border"
+  },
+  {
+    "additions": 35,
+    "deletions": 4,
+    "number": 13712,
+    "status": "merged",
+    "title": "[mobile][photos] Select only the new copy when duplicating editor layers"
+  },
+  {
+    "additions": 114,
+    "deletions": 5,
+    "number": 13707,
+    "status": "merged",
+    "title": "[mobile][photos] Fix pinching editor layers from a corner handle"
+  },
+  {
+    "additions": 836,
+    "deletions": 195,
+    "number": 13703,
+    "status": "merged",
+    "title": "[mobile][photos] Fix album cover transitions "
+  },
+  {
+    "additions": 23,
+    "deletions": 9,
+    "number": 13699,
+    "status": "merged",
+    "title": "[mob][photos] Make selection sheet more responsive"
+  },
+  {
+    "additions": 198,
+    "deletions": 71,
+    "number": 13677,
+    "status": "merged",
+    "title": "[mob][photos] Move photo sorting into album options"
+  },
+  {
+    "additions": 129,
+    "deletions": 264,
+    "number": 13661,
+    "status": "merged",
+    "title": "[mob][photos] Refresh Ready to backup screen"
+  },
+  {
+    "additions": 117,
+    "deletions": 0,
+    "number": 13646,
+    "status": "merged",
+    "title": "[mob][photos] Warn about missing locations in shared photo backups"
+  },
+  {
+    "additions": 220,
+    "deletions": 88,
+    "number": 13641,
+    "status": "merged",
+    "title": "[mobile][photos] Polish album and selection action sheets"
+  },
+  {
+    "additions": 692,
+    "deletions": 116,
+    "number": 13607,
+    "status": "merged",
+    "title": "[mobile][photos] Fix gallery photo hero transitions"
+  },
+  {
+    "additions": 3121,
+    "deletions": 1443,
+    "number": 13606,
+    "status": "merged",
+    "title": "[mob][photos] Revamp onboarding auth screens with the illustrated layout "
+  },
+  {
+    "additions": 106,
+    "deletions": 27,
+    "number": 13540,
+    "status": "merged",
+    "title": "[mob][photos] Recover local gallery setup after a photo permission denial"
+  },
+  {
+    "additions": 272,
+    "deletions": 630,
+    "number": 13539,
+    "status": "merged",
+    "title": "[mob][photos] Redesign onboarding empty states"
+  },
+  {
+    "additions": 13,
+    "deletions": 12,
+    "number": 13526,
+    "status": "merged",
+    "title": "[mobile] Fix More from Ente app labels at larger text sizes"
+  },
+  {
+    "additions": 676,
+    "deletions": 257,
+    "number": 13520,
+    "status": "merged",
+    "title": "[mob][photos] Refresh ML consent and add consent sheet"
+  },
+  {
+    "additions": 17,
+    "deletions": 1,
+    "number": 13492,
+    "status": "merged",
+    "title": "[mobile][photos] Fix ghost preview when re-editing rotated text"
+  },
+  {
+    "additions": 4351,
+    "deletions": 491,
+    "number": 13445,
+    "status": "merged",
+    "title": "[mobile][photos] Redesign album page and action sheets"
+  },
+  {
+    "additions": 8,
+    "deletions": 0,
+    "number": 13440,
+    "status": "merged",
+    "title": "[auth] Add icon for Mercury"
+  },
+  {
+    "additions": 17,
+    "deletions": 1,
+    "number": 13438,
+    "status": "merged",
+    "title": "[mobile][photos] Show back button on map without located photos"
+  },
+  {
+    "additions": 21,
+    "deletions": 6,
+    "number": 13378,
+    "status": "merged",
+    "title": "[mobile][photos] Fix leftover editor after discarding sub-editor edits "
+  },
+  {
+    "additions": 178,
+    "deletions": 7,
+    "number": 13360,
+    "status": "merged",
+    "title": "[space][web] Add a hover trigger for message actions "
+  },
+  {
+    "additions": 93,
+    "deletions": 85,
+    "number": 13263,
+    "status": "merged",
+    "title": "[mobile] Add More from Ente to Photos and Locker settings"
+  },
+  {
+    "additions": 502,
+    "deletions": 328,
+    "number": 13204,
+    "status": "merged",
+    "title": "[mobile][photos] Add straighten control to Photos crop editor "
+  },
+  {
+    "additions": 97,
+    "deletions": 61,
+    "number": 13190,
+    "status": "merged",
+    "title": "[mobile][photos] Add Locker link and What's new entry points"
+  },
+  {
+    "additions": 41,
+    "deletions": 3,
+    "number": 13184,
+    "status": "merged",
+    "title": "[mobile][photos] Allow removal from quick links and Favorites in file info"
+  },
+  {
+    "additions": 117,
+    "deletions": 4,
+    "number": 13137,
+    "status": "merged",
+    "title": "[space] Add local search to friends"
+  },
+  {
+    "additions": 303,
+    "deletions": 16,
+    "number": 13123,
+    "status": "merged",
+    "title": "[space] allow removal of profile and cover pictures"
+  },
+  {
+    "additions": 1930,
+    "deletions": 671,
+    "number": 13121,
+    "status": "merged",
+    "title": "[mobile][photos] Add text tool to image editor"
+  },
+  {
+    "additions": 91,
+    "deletions": 176,
+    "number": 13114,
+    "status": "merged",
+    "title": "[mobile][photos] wait for auto-add people updates in smart albums"
+  },
+  {
+    "additions": 142,
+    "deletions": 32,
+    "number": 13097,
+    "status": "merged",
+    "title": "[mobile][locker] Retake scanned pages before saving"
+  },
+  {
+    "additions": 5,
+    "deletions": 4,
+    "number": 13084,
+    "status": "merged",
+    "title": "[mobile][photos] Use sentence capitalization for new album names"
+  },
+  {
+    "additions": 391,
+    "deletions": 135,
+    "number": 13076,
+    "status": "merged",
+    "title": "[mobile][photos] Add video editor speed controls "
+  },
+  {
+    "additions": 7,
+    "deletions": 1,
+    "number": 13036,
+    "status": "merged",
+    "title": "[mobile][photos] prevent duplicate shared map photos when favorited"
+  },
+  {
+    "additions": 42,
+    "deletions": 16,
+    "number": 12989,
+    "status": "merged",
+    "title": "[mobile][photos] improve uncategorized cleanup feedback"
+  },
+  {
+    "additions": 174,
+    "deletions": 33,
+    "number": 12969,
+    "status": "merged",
+    "title": "[mobile][photos] allow removing photos from albums in info sheet"
+  },
+  {
+    "additions": 66,
+    "deletions": 69,
+    "number": 12967,
+    "status": "merged",
+    "title": "[mobile][photos] improve album picker keyboard layout"
+  },
+  {
+    "additions": 14,
+    "deletions": 6,
+    "number": 12946,
+    "status": "merged",
+    "title": "[mobile][photos] show create album when an album search via copy/move has no results"
+  },
+  {
+    "additions": 107,
+    "deletions": 26,
+    "number": 12938,
+    "status": "merged",
+    "title": "[mobile][photos] improve referral and cast load/network error ui handling"
+  },
+  {
+    "additions": 80,
+    "deletions": 68,
+    "number": 12620,
+    "status": "merged",
+    "title": "[mobile][photos] set light overlay style for media viewer status bar"
+  },
+  {
+    "additions": 1182,
+    "deletions": 193,
+    "number": 12404,
+    "status": "merged",
+    "title": "[mobile][photos] add double tap seek feature to video player"
+  },
+  {
+    "additions": 157,
+    "deletions": 0,
+    "number": 12313,
+    "status": "merged",
+    "title": "[mobile][photos] add video playback speed controls in video viewer"
+  },
+  {
+    "additions": 11,
+    "deletions": 4,
+    "number": 12204,
+    "status": "merged",
+    "title": "[mobile][photos] disable page swiping while albums are selected"
+  },
+  {
+    "additions": 104,
+    "deletions": 92,
+    "number": 12199,
+    "status": "merged",
+    "title": "[mobile][photos] change selection menu action ordering and use platform-specific share icon"
+  },
+  {
+    "additions": 42,
+    "deletions": 10,
+    "number": 12165,
+    "status": "merged",
+    "title": "[mobile][photos] optimize timeline gallery lookups for large galleries"
+  },
+  {
+    "additions": 24,
+    "deletions": 8,
+    "number": 12138,
+    "status": "merged",
+    "title": "[mobile][photos] fix ui clipping in BillingQuestionsWidget & improve FAQ parsing safety"
+  },
+  {
+    "additions": 24,
+    "deletions": 13,
+    "number": 12097,
+    "status": "merged",
+    "title": "[mobile][photos] fix tune slider active track at neutral position in image editor"
+  },
+  {
+    "additions": 2,
+    "deletions": 2,
+    "number": 12057,
+    "status": "merged",
+    "title": "[mobile][locker] show cached item count in drawer when offline"
+  },
+  {
+    "additions": 37,
+    "deletions": 2,
+    "number": 12047,
+    "status": "merged",
+    "title": "[mobile][photos] native handling for network disconnections in payment webview"
+  },
+  {
+    "additions": 7,
+    "deletions": 1,
+    "number": 12044,
+    "status": "merged",
+    "title": "[mobile][photos] Fix hero animation glitch when exiting the full-screen viewer"
+  },
+  {
+    "additions": 3,
+    "deletions": 2,
+    "number": 11848,
+    "status": "merged",
+    "title": "[mobile][photos] adjust SVG icon sizing in video editor bottom bar"
+  },
+  {
+    "additions": 195,
+    "deletions": 55,
+    "number": 11770,
+    "status": "merged",
+    "title": "Add deep linking for unconfigured home screen widgets"
+  },
+  {
+    "additions": 118,
+    "deletions": 1,
+    "number": 11427,
+    "status": "merged",
+    "title": "[mobile][photos] Add persistent video mute control"
+  }
+]

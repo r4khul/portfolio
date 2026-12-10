@@ -99,6 +99,9 @@ export type OssPr = {
   url: string;
   status?: "merged" | "review";
   description: string;
+  /** lines the pull request changed, when GitHub gave them */
+  additions?: number;
+  deletions?: number;
 };
 
 export type OssContribution = {
