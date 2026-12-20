@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { unstable_cache } from "next/cache";
 import { ArrowUpRight, GitCommit, GitMerge, GitPullRequest, Star, Users } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
 import { getOssContribution, getOssContributions, profile } from "@/data/profile";
@@ -8,8 +9,23 @@ import { BackButton } from "@/components/project/back-button";
 import { OpenSourceList } from "@/components/open-source/open-source-list";
 import { EntePullRequests } from "@/components/open-source/ente-pull-requests";
 import { Reveal } from "@/components/ui/reveal";
+import { getPullRequests, type PullRequests } from "@/lib/oss-pull-requests";
 
 type Props = { params: Promise<{ slug: string }> };
+
+// The Ente page is drawn again at most a minute after a visit, from the pull
+// requests the API keeps current, so it opens on today's list, not the build's.
+export const revalidate = 60;
+
+const cachedPullRequests = unstable_cache(getPullRequests, ["oss-pull-requests"], { revalidate: 60 });
+
+async function entePullRequests(): Promise<PullRequests | null> {
+  try {
+    return await cachedPullRequests("ente");
+  } catch {
+    return null;
+  }
+}
 
 export function generateStaticParams() {
   return getOssContributions().map((item) => ({ slug: item.slug }));
@@ -63,6 +79,7 @@ export default async function OpenSourceOrgPage({ params }: Props) {
   if (!contribution) notFound();
 
   const isEnteWorkRecord = contribution.slug === "ente";
+  const initial = isEnteWorkRecord ? await entePullRequests() : null;
 
   const owner = contribution.repo.split("/")[0];
   const repoName = contribution.repo.split("/")[1] || contribution.repo;
@@ -184,7 +201,7 @@ export default async function OpenSourceOrgPage({ params }: Props) {
 
       <div className="bleed-line px-4 pt-6 pb-14 sm:px-8 sm:pt-8">
         {isEnteWorkRecord ? (
-          <EntePullRequests contribution={contribution} />
+          <EntePullRequests contribution={contribution} initial={initial} />
         ) : (
           <>
             <div className="mb-4 font-mono text-[12px] uppercase tracking-wider text-faint font-semibold">

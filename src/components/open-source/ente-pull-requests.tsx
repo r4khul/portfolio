@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bug, FileDiff, GitMerge, GitPullRequest, Sparkles, Wrench, type LucideIcon } from "lucide-react";
 import { type OssContribution, type OssPr } from "@/data/profile";
 import { OpenSourceList } from "@/components/open-source/open-source-list";
 import { compact, prStats, type PrForStats } from "@/lib/pr-kinds";
+import type { PullRequests } from "@/lib/oss-pull-requests";
 import saved from "@/data/ente-pr-snapshot.json";
 
-// What the page counts from until GitHub answers: every pull request as of the
-// last snapshot (scripts/snapshot_ente_prs.sh), and the lines each one changed.
+// What the page counts from if GitHub has never answered: every pull request as
+// of the last snapshot (scripts/snapshot_ente_prs.sh), and the lines each one changed.
 const snapshot = saved as PrForStats[];
 const savedLines = new Map(snapshot.map((pr) => [pr.number, { additions: pr.additions ?? 0, deletions: pr.deletions ?? 0 }]));
 
@@ -16,49 +17,78 @@ function forStats(pr: OssPr): PrForStats {
   return { ...pr, number: Number(pr.url.match(/\/pull\/(\d+)/)?.[1]), title: pr.fullTitle };
 }
 
-const REFRESH_INTERVAL = 15 * 60 * 1000;
+/** how often an open page asks again while it is in view */
+const POLL_INTERVAL = 60_000;
+/** a page coming back into view asks again if its last ask is older than this */
+const REFOCUS_AFTER = 30_000;
 
-export function EntePullRequests({ contribution }: { contribution: OssContribution }) {
-  const [pullRequests, setPullRequests] = useState(contribution.prs);
-  const [live, setLive] = useState(false);
+type Feed = { pullRequests: OssPr[]; syncedAt: string; stale: boolean };
+
+export function EntePullRequests({
+  contribution,
+  initial,
+}: {
+  contribution: OssContribution;
+  /** the pull requests as of the page's last render, if GitHub had answered */
+  initial: PullRequests | null;
+}) {
+  // The descriptions I wrote for some pull requests read better than their GitHub bodies.
+  const withMyDescriptions = useMemo(() => {
+    const mine = new Map(contribution.prs.map((pr) => [pr.url, pr.description]));
+    return (latest: PullRequests): Feed => ({
+      ...latest,
+      pullRequests: latest.pullRequests.map((pr) => ({ ...pr, description: mine.get(pr.url) || pr.description })),
+    });
+  }, [contribution.prs]);
+
+  const [feed, setFeed] = useState<Feed | null>(() =>
+    initial?.pullRequests.length ? withMyDescriptions(initial) : null,
+  );
 
   useEffect(() => {
     const controller = new AbortController();
-    const savedByUrl = new Map(contribution.prs.map((pr) => [pr.url, pr]));
+    let askedAt = 0;
 
     async function refresh() {
+      if (document.visibilityState !== "visible") return;
+      askedAt = Date.now();
       try {
-        const response = await fetch(`/api/open-source/${contribution.slug}`, { signal: controller.signal });
+        const response = await fetch(`/api/open-source/${contribution.slug}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
         if (!response.ok) return;
 
-        const { pullRequests: latest } = (await response.json()) as { pullRequests: OssPr[] };
-        if (!Array.isArray(latest) || latest.length === 0 || controller.signal.aborted) return;
-
-        setPullRequests(latest.map((pr) => ({
-          ...pr,
-          description: savedByUrl.get(pr.url)?.description || pr.description,
-        })));
-        setLive(true);
+        const latest = (await response.json()) as PullRequests;
+        if (!Array.isArray(latest.pullRequests) || latest.pullRequests.length === 0 || controller.signal.aborted) return;
+        setFeed(withMyDescriptions(latest));
       } catch {
         // Keep the pull requests already on the page when a refresh fails.
       }
     }
 
+    function onVisibilityChange() {
+      if (Date.now() - askedAt > REFOCUS_AFTER) void refresh();
+    }
+
     void refresh();
-    const interval = window.setInterval(() => void refresh(), REFRESH_INTERVAL);
+    const interval = window.setInterval(() => void refresh(), POLL_INTERVAL);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       controller.abort();
       window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [contribution.prs, contribution.slug]);
+  }, [contribution.slug, withMyDescriptions]);
 
+  const pullRequests = feed?.pullRequests ?? contribution.prs;
   const contributions = useMemo(
     () => [{ ...contribution, prs: pullRequests }],
     [contribution, pullRequests],
   );
   const stats = useMemo(
-    () => prStats(live ? pullRequests.map(forStats) : snapshot, savedLines),
-    [live, pullRequests],
+    () => prStats(feed ? feed.pullRequests.map(forStats) : snapshot, savedLines),
+    [feed],
   );
   const kinds = [
     { label: "Features", value: stats.feature, Icon: Sparkles },
@@ -68,9 +98,12 @@ export function EntePullRequests({ contribution }: { contribution: OssContributi
 
   return (
     <section aria-labelledby="ente-pull-requests" className="space-y-4">
-      <h2 id="ente-pull-requests" className="font-serif text-2xl font-semibold tracking-tight sm:text-[28px]">
-        Pull requests
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="ente-pull-requests" className="font-serif text-2xl font-semibold tracking-tight sm:text-[28px]">
+          Pull requests
+        </h2>
+        {feed && <Synced at={feed.syncedAt} stale={feed.stale} />}
+      </div>
 
       {/* one panel: where the pull requests stand, then what the merged ones did */}
       {/* on the narrowest phones the icons step aside, all together, so no label breaks onto a second line */}
@@ -117,6 +150,51 @@ export function EntePullRequests({ contribution }: { contribution: OssContributi
       <OpenSourceList contributions={contributions} limitPrsPerCard={false} compact />
     </section>
   );
+}
+
+/** how long ago GitHub was asked, kept current while the page is open */
+function Synced({ at, stale }: { at: string; stale: boolean }) {
+  const now = useSyncExternalStore(subscribeToClock, clock, () => null);
+  // Drawn after hydration, since the server's clock and the visitor's differ.
+  if (now === null) return null;
+
+  const age = Math.max(0, now - Date.parse(at));
+  const live = !stale && age < 3 * 60_000;
+  return (
+    <p className="inline-flex items-center gap-1.5 font-mono text-[11px] text-faint">
+      <span aria-hidden="true" className="relative flex size-1.5">
+        {live && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500/60 motion-reduce:hidden" />}
+        <span className={`relative inline-flex size-1.5 rounded-full ${live ? "bg-emerald-500" : "bg-faint"}`} />
+      </span>
+      <span>
+        Synced with GitHub{" "}
+        <time dateTime={at} title={new Date(at).toLocaleString()}>
+          {ago(age)}
+        </time>
+      </span>
+    </p>
+  );
+}
+
+const TICK = 15_000;
+
+function subscribeToClock(onTick: () => void) {
+  const interval = window.setInterval(onTick, TICK);
+  return () => window.clearInterval(interval);
+}
+
+/** now, to the last quarter minute, so it reads the same until the next tick */
+function clock() {
+  return Math.floor(Date.now() / TICK) * TICK;
+}
+
+function ago(ms: number) {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return `${Math.floor(hours / 24)} d ago`;
 }
 
 function Stat({
